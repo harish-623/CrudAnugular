@@ -1,101 +1,144 @@
-
-
-<div class="container my-4 workspace-page rides-page">
-
-  <!-- Page Title -->
-  <div class="workspace-page__heading">
+<section class="passenger-dashboard" aria-labelledby="dashboard-title">
+  <header class="dashboard-heading">
     <div>
-      <p class="section-kicker">Your journeys</p>
-      <h1>My booked rides</h1>
-      <p class="workspace-page__description">Everything you need for the rides you’ve booked.</p>
+      <p class="dashboard-eyebrow">Passenger dashboard</p>
+      <h1 id="dashboard-title">My rides</h1>
+      <p class="dashboard-intro">Manage your bookings and revisit your past journeys.</p>
     </div>
-    <span class="workspace-page__mark" aria-hidden="true">↗</span>
+    <div class="heading-actions">
+      <button type="button" class="button secondary-button" (click)="refresh()" [disabled]="loading || !!cancellingId || !driverId">
+        <span aria-hidden="true">↻</span> {{ loading ? 'Refreshing…' : 'Refresh' }}
+      </button>
+      <a class="button button--primary" routerLink="/home" fragment="ride-search">Find a ride <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <div *ngIf="notice" class="dashboard-notice" [class.notice-error]="noticeType === 'error'" [class.notice-success]="noticeType === 'success'" [attr.role]="noticeType === 'error' ? 'alert' : 'status'">
+    <span>{{ notice }}</span>
+    <button type="button" aria-label="Dismiss notification" (click)="notice = ''">×</button>
   </div>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="workspace-loading" role="status">
+  <div *ngIf="loading" class="dashboard-state" role="status">
     <span class="loading-orbit" aria-hidden="true"></span>
-    <p>Loading your journeys…</p>
+    <h2>Loading your rides</h2>
+    <p>Fetching your latest bookings…</p>
   </div>
 
-  <!-- No Results -->
-  <div *ngIf="!loading && noResultsMessage" class="workspace-empty" role="status">
-    <span aria-hidden="true">↗</span>
-    <h2>No booked rides yet</h2>
-    <p>{{ noResultsMessage }}</p>
-    <a class="button button--primary" routerLink="/home" fragment="ride-search">Find a ride <span aria-hidden="true">↗</span></a>
+  <div *ngIf="!loading && errorMessage" class="dashboard-state" role="alert">
+    <span class="state-icon error-icon" aria-hidden="true">!</span>
+    <h2>{{ driverId ? 'Bookings unavailable' : 'Sign in required' }}</h2>
+    <p>{{ errorMessage }}</p>
+    <button *ngIf="driverId" type="button" class="button button--primary" (click)="refresh()">Try again</button>
+    <a *ngIf="!driverId" class="button button--primary" routerLink="/login">Sign in</a>
   </div>
 
-  <!-- Ride Cards -->
-  <div class="row g-4" *ngIf="!loading && rides && rides.length > 0">
+  <ng-container *ngIf="!loading && !errorMessage">
+    <div class="dashboard-summary" aria-label="Booking overview">
+      <button type="button" class="summary-card" [class.summary-active]="filter === 'all'" [attr.aria-pressed]="filter === 'all'" (click)="setFilter('all')">
+        <span class="summary-label">Total bookings</span><strong>{{ totalCount }}</strong><span class="summary-detail">All your journeys</span>
+      </button>
+      <button type="button" class="summary-card" [class.summary-active]="filter === 'upcoming'" [attr.aria-pressed]="filter === 'upcoming'" (click)="setFilter('upcoming')">
+        <span class="summary-label"><span class="summary-dot dot-green"></span>Upcoming</span><strong>{{ upcomingCount }}</strong><span class="summary-detail">Today and future rides</span>
+      </button>
+      <button type="button" class="summary-card" [class.summary-active]="filter === 'pending'" [attr.aria-pressed]="filter === 'pending'" (click)="setFilter('pending')">
+        <span class="summary-label"><span class="summary-dot dot-amber"></span>Pending requests</span><strong>{{ pendingCount }}</strong><span class="summary-detail">Awaiting driver approval</span>
+      </button>
+      <button type="button" class="summary-card" [class.summary-active]="filter === 'history'" [attr.aria-pressed]="filter === 'history'" (click)="setFilter('history')">
+        <span class="summary-label"><span class="summary-dot dot-gray"></span>Ride history</span><strong>{{ historyCount }}</strong><span class="summary-detail">Past and closed bookings</span>
+      </button>
+    </div>
 
-    <div class="col-lg-6 col-md-12" *ngFor="let ride of rides">
-      <div class="card shadow-sm h-100 border-0 rounded-4">
-
-        <!-- Card Header -->
-        <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
-          <h6 class="mb-0 fw-semibold ride-booking-title">
-            Booking #{{ ride.bookingId }}
-          </h6>
-
-          <span class="badge" [ngClass]="{
-              'bg-success': ride.status?.toUpperCase() === 'BOOKED',
-  'bg-warning text-dark': ride.status?.toUpperCase() === 'PENDING',
-  'bg-danger': ride.status?.toUpperCase() === 'CANCELLED',
-  'bg-secondary': ride.status?.toUpperCase() === 'REJECTED'
-            }">
-            {{ ride.status }}
-          </span>
-        </div>
-
-        <!-- Card Body -->
-        <div class="card-body">
-
-          <div class="ride-info-grid">
-            <div class="ride-info-item"><span>Driver</span><strong>{{ ride.driverDetails.driverName }}</strong></div>
-            <div class="ride-info-item"><span>From</span><strong>{{ ride.rideDetails.fromLocation }}</strong></div>
-            <div class="ride-info-item"><span>To</span><strong>{{ ride.rideDetails.toLocation }}</strong></div>
-            <div class="ride-info-item"><span>Vehicle</span><strong>{{ ride.rideDetails.carType }}</strong></div>
-            <div class="ride-info-item"><span>Date</span><strong>{{ ride.rideDetails.rideDate }}</strong></div>
-            <div class="ride-info-item"><span>Time</span><strong>{{ ride.rideDetails.rideTime }}</strong></div>
-            <div class="ride-info-item"><span>Seats booked</span><strong>{{ ride.seatsBooked }}</strong></div>
-          </div>
-
-          <!-- OTP Section -->
-          <div class="booking-otp mt-3">
-            <p class="mb-1">
-              <strong>Ride OTP</strong>
-              <span class="fw-bold text-primary ms-2">
-                {{ ride.otp || '—' }}
-              </span>
-            </p>
-
-            <p *ngIf="ride.otpStatus === 'NotFound'" class="text-muted small mb-0">
-              OTP has not been generated yet.
-            </p>
-
-            <p *ngIf="ride.otpStatus === 'Error'" class="text-danger small mb-0">
-              Unable to fetch OTP.
-            </p>
-          </div>
-
-        </div>
-
-        <!-- Card Footer -->
-        <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
-          <small class="text-muted">
-            Booked on {{ ride.bookedOn | date: 'medium' }}
-          </small>
-
-          <button *ngIf="ride.status === 'BOOKED'" class="btn btn-outline-danger btn-sm"
-            (click)="cancelRide(ride.bookingId)">
-            Cancel Ride
-          </button>
-        </div>
-
+    <div class="booking-toolbar">
+      <div class="booking-tabs" role="group" aria-label="Filter bookings">
+        <button *ngFor="let entry of filters" type="button" [class.tab-selected]="filter === entry.key" [attr.aria-pressed]="filter === entry.key" (click)="setFilter(entry.key)">
+          {{ entry.label }} <span>{{ countFor(entry.key) }}</span>
+        </button>
+      </div>
+      <div class="booking-controls">
+        <label class="search-control">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">Search by booking, driver or location</span>
+          <input type="search" [(ngModel)]="search" placeholder="Search bookings…" />
+        </label>
+        <label class="sort-control">
+          <span class="sr-only">Sort bookings</span>
+          <select [(ngModel)]="sort">
+            <option value="latest">Latest booked</option>
+            <option value="soonest">Travel date</option>
+          </select>
+        </label>
       </div>
     </div>
 
-  </div>
+    <div class="list-heading">
+      <h2>{{ filter === 'history' ? 'Past journeys' : filter === 'pending' ? 'Pending requests' : filter === 'upcoming' ? 'Upcoming rides' : 'Your bookings' }}</h2>
+      <p aria-live="polite">{{ visibleRides.length }} {{ visibleRides.length === 1 ? 'booking' : 'bookings' }}</p>
+    </div>
 
-</div>
+    <div *ngIf="!visibleRides.length" class="dashboard-state" role="status">
+      <span class="state-icon" aria-hidden="true">↗</span>
+      <h2>{{ totalCount ? 'No matching bookings' : 'Your next journey awaits' }}</h2>
+      <p>{{ totalCount ? 'Try another search or view all your bookings.' : 'Once you book a ride, it will appear here.' }}</p>
+      <button *ngIf="totalCount" type="button" class="button secondary-button" (click)="clearFilters()">Clear filters</button>
+      <a *ngIf="!totalCount" class="button button--primary" routerLink="/home" fragment="ride-search">Find a ride</a>
+    </div>
+
+    <div class="booking-grid" *ngIf="visibleRides.length">
+      <article class="booking-card" *ngFor="let ride of visibleRides; trackBy: trackBooking">
+        <header class="booking-card-header">
+          <span class="booking-ref">Booking #{{ ride.bookingId }}</span>
+          <span class="booking-status" [ngClass]="'tone-' + statusTone(ride)"><span class="status-indicator" aria-hidden="true"></span>{{ statusLabel(ride) }}</span>
+        </header>
+
+        <div class="booking-card-body">
+          <div class="booking-journey">
+            <div class="journey-track" aria-hidden="true"><span></span><span></span></div>
+            <div class="journey-places">
+              <div><span>Pickup</span><h3>{{ ride.rideDetails?.fromLocation || 'Pickup unavailable' }}</h3></div>
+              <div><span>Destination</span><h3>{{ ride.rideDetails?.toLocation || 'Destination unavailable' }}</h3></div>
+            </div>
+          </div>
+          <div class="journey-date">
+            <div><span class="detail-label">Travel date</span><strong>{{ dateLabel(ride) }}</strong></div>
+            <div><span class="detail-label">Departure</span><strong>{{ ride.rideDetails?.rideTime || 'Not specified' }}</strong></div>
+          </div>
+
+          <div class="booking-driver">
+            <span class="driver-initials" aria-hidden="true">{{ initials(ride) }}</span>
+            <div class="driver-info"><span class="detail-label">Driver</span><strong>{{ ride.driverDetails?.driverName || 'Not assigned' }}</strong><span>{{ ride.rideDetails?.carType || 'Vehicle not specified' }}</span></div>
+            <div class="booking-seats"><span class="detail-label">Seats booked</span><strong>{{ ride.seatsBooked ?? '—' }}</strong></div>
+          </div>
+
+          <div *ngIf="canManage(ride)" class="otp-panel">
+            <div>
+              <strong>Ride OTP</strong>
+              <p *ngIf="ride.otpState !== 'visible'">Show your boarding code only when you're ready to start the ride.</p>
+              <p *ngIf="ride.otpState === 'unavailable'" role="status">Your OTP is not available yet.</p>
+              <p *ngIf="ride.otpState === 'error'" class="otp-error" role="alert">Unable to retrieve the OTP. Try again.</p>
+              <span *ngIf="ride.otpState === 'visible'" class="otp-code">{{ ride.otp }}</span>
+            </div>
+            <button type="button" class="otp-button" [disabled]="ride.otpState === 'loading' || !!cancellingId" (click)="toggleOtp(ride)">
+              {{ ride.otpState === 'loading' ? 'Loading…' : ride.otpState === 'visible' ? 'Hide OTP' : 'Show OTP' }}
+            </button>
+          </div>
+
+          <p *ngIf="isPending(ride)" class="pending-note">Your request is waiting for the driver's approval.</p>
+        </div>
+
+        <footer class="booking-card-footer">
+          <span class="booked-date">{{ bookedLabel(ride) ? 'Booked ' + bookedLabel(ride) : 'Booking details' }}</span>
+          <button *ngIf="canManage(ride) && confirmingId !== '' + ride.bookingId" type="button" class="cancel-button" [disabled]="!!cancellingId" (click)="askCancel(ride)">
+            {{ cancellingId === '' + ride.bookingId ? 'Cancelling…' : 'Cancel ride' }}
+          </button>
+          <a *ngIf="isHistory(ride)" class="history-link" routerLink="/home" fragment="ride-search">Find another ride <span aria-hidden="true">↗</span></a>
+        </footer>
+
+        <div *ngIf="confirmingId === '' + ride.bookingId" class="cancel-confirm" role="group" [attr.aria-label]="'Confirm cancellation of booking ' + ride.bookingId">
+          <strong>Cancel this booking?</strong>
+          <p>This will send a cancellation request to VyroPool. Your reservation may be released.</p>
+          <div><button type="button" class="button secondary-button" (click)="confirmingId = null">Keep ride</button><button type="button" class="button confirm-button" (click)="cancelRide(ride)" [disabled]="!!cancellingId">Confirm cancellation</button></div>
+        </div>
+      </article>
+    </div>
+  </ng-container>
+</section>

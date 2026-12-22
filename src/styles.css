@@ -2157,11 +2157,9 @@ app-root {
 @keyframes route-enter {
   from {
     opacity: 0.82;
-    transform: translateY(5px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 

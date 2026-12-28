@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ImageLoaderService } from '../image-loader.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { environment } from 'src/environments/environment';
@@ -24,7 +24,8 @@ export class LoginComponent implements OnInit {
     private imageLoader: ImageLoaderService,
     private http: HttpClient,
     private router: Router,
-    private authService: AuthService
+    private authService: AuthService,
+    private route: ActivatedRoute
   ) {
     this.loginForm = this.formBuilder.group({
       email: ['', [Validators.required, Validators.email]],
@@ -52,19 +53,17 @@ export class LoginComponent implements OnInit {
       this.authService.login(email, password).subscribe(
         (response: { success: boolean; username: string; token: string; id: string; email: string; eemergencyEmail: string }) => {
           if (response.success) {
-            console.log(response)
 
             // alert('Login Successful');
             localStorage.setItem('id', response.id);
             localStorage.setItem('driverId', response.id)
             localStorage.setItem('token', response.token);
             localStorage.setItem('emergencyEmail', response.eemergencyEmail)
-            console.log(localStorage.getItem('emergencyEmail'));
             this.authService.setLoggedIn(true);
 
 
-            console.log(email)
-            this.router.navigate(['/home']);
+            const returnTo = this.route.snapshot.queryParamMap.get('returnTo');
+            this.router.navigate([returnTo === '/publish-ride' ? '/publish-ride' : '/home']);
             // this.showSuccessMessage();
           } else {
             this.loginError = 'Login failed. Please check your credentials.';

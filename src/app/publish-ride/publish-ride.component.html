@@ -20,6 +20,7 @@
           <div class="publish-preview__meta">
             <span>{{ date || 'Choose a date' }}</span><span>{{ time || 'Set departure time' }}</span>
           </div>
+          <div class="publish-preview__meta"><span>{{ passengerLimit }} passenger {{ passengerLimit === 1 ? 'seat' : 'seats' }}</span><span>{{ amount === null ? 'Set fare' : ('₹' + amount + ' / seat') }}</span></div>
         </div>
         <div class="publish-story__tip"><span aria-hidden="true">✳</span><p><strong>A little detail goes a long way.</strong><br />Clear, accurate ride info helps everyone travel with confidence.</p></div>
       </div>
@@ -29,16 +30,19 @@
   <div class="publish-card">
     <div class="publish-header">
       <div>
-        <p class="publish-tag">Driver dashboard <span aria-hidden="true">/</span> New ride</p>
-        <h2 class="publish-title">Plan your ride</h2>
-        <p class="publish-subtitle">Add the details. We’ll take care of the introductions.</p>
+        <h2 class="publish-title">Publish a ride</h2>
+        <p class="publish-subtitle">Share your trip and offer your spare passenger seats.</p>
       </div>
     </div>
 
     <div class="publish-body">
-      <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
-        {{ successMessage }}
-        <button type="button" class="btn-close" (click)="successMessage=null"></button>
+      <div *ngIf="successMessage" class="publish-state" role="status">
+        <h3>Ride published successfully</h3>
+        <p>{{ successMessage }}</p>
+        <div class="publish-state__actions">
+          <a class="button button--primary" routerLink="/my-publish-rides">View my published rides</a>
+          <button class="button button--secondary" type="button" (click)="clearForm()">Publish another ride</button>
+        </div>
       </div>
 
       <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -46,7 +50,27 @@
         <button type="button" class="btn-close" (click)="errorMessage=null"></button>
       </div>
 
-      <form class="publish-form" (ngSubmit)="publishRide()" #rideForm="ngForm">
+      <div *ngIf="eligibility === 'checking'" class="publish-state" role="status">
+        <div class="loader-footer"><div class="spinner-border" aria-hidden="true"></div><p>Checking your driver verification…</p></div>
+      </div>
+      <div *ngIf="eligibility === 'sign-in'" class="publish-state">
+        <h3>Sign in to publish your ride</h3>
+        <p>Use your existing VyroPool account to offer seats to other passengers.</p>
+        <a class="button button--primary" routerLink="/login" [queryParams]="{ returnTo: '/publish-ride' }">Sign in</a>
+      </div>
+      <div *ngIf="eligibility === 'verification-required'" class="publish-state">
+        <h3>Driver verification required</h3>
+        <p>Submit your driving licence for approval before publishing. If you have already submitted it, wait for an administrator to verify your profile, then check again.</p>
+        <div class="publish-state__actions">
+          <a class="button button--primary" routerLink="/driver-registration">Submit licence</a>
+          <button class="button button--secondary" type="button" (click)="checkEligibility()">Check verification status</button>
+        </div>
+      </div>
+      <div *ngIf="eligibility === 'error'" class="publish-state">
+        <button class="button button--primary" type="button" (click)="checkEligibility()">Try again</button>
+      </div>
+
+      <form *ngIf="eligibility === 'eligible' && !successMessage" class="publish-form" (ngSubmit)="publishRide()" #rideForm="ngForm">
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="ride-from">Leaving from</label>
@@ -73,16 +97,17 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="ride-time">Time</label>
+            <label class="form-label" for="ride-time">Departure time (IST)</label>
             <input id="ride-time" type="time" class="form-control" [(ngModel)]="time" name="time" #rideTime="ngModel" required />
             <div *ngIf="rideTime.invalid && rideTime.touched" class="field-error">Choose a departure time.</div>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="ride-passengers">Passenger limit</label>
+            <label class="form-label" for="ride-passengers">Available passenger seats</label>
             <select id="ride-passengers" class="form-select" [(ngModel)]="passengerLimit" name="passengerLimit" required>
-              <option *ngFor="let p of [1,2,3,4,5,6,7]" [ngValue]="p">{{ p }} {{ p === 1 ? 'passenger' : 'passengers' }}</option>
+              <option *ngFor="let p of seatOptions" [ngValue]="p">{{ p }} {{ p === 1 ? 'seat' : 'seats' }}</option>
             </select>
+            <small class="field-hint">Exclude your own seat. For a solo driver inviting three people, choose 3 seats.</small>
           </div>
 
           <div class="form-group">
@@ -92,7 +117,13 @@
 
           <div class="form-group full-width">
             <label class="form-label" for="ride-fare">Fare per seat (₹)</label>
-            <input id="ride-fare" type="number" class="form-control" [(ngModel)]="amount" name="amount" min="1" placeholder="Enter amount per seat" required />
+            <input id="ride-fare" type="number" class="form-control" [(ngModel)]="amount" name="amount" min="0" step="0.01" placeholder="Enter amount per seat" required />
+          </div>
+          <div class="form-group full-width">
+            <label class="form-label" for="ride-contact">Contact number (optional)</label>
+            <input id="ride-contact" type="tel" class="form-control" [(ngModel)]="contactNumber" name="contactNumber"
+              pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" />
+            <small class="field-hint">If provided, your contact number is displayed to signed-in users viewing this ride.</small>
           </div>
         </div>
 

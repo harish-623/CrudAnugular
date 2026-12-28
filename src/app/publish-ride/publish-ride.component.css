@@ -150,3 +150,11 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.publish-state { display: grid; gap: 14px; padding: 18px; border: 1px solid #dfe9e2; border-radius: 12px; background: #f8faf8; }
+.publish-state h3 { margin: 0; color: #1d4638; font-size: 1.22rem; font-weight: 650; }
+.publish-state p { margin: 0; color: #52645a; font-size: .88rem; line-height: 1.6; }
+.publish-state__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.publish-state .button { min-height: 43px; width: fit-content; }
+.publish-state .button--secondary { border-color: #b9cfc1; background: #fff; color: #1d4638; }
+.field-hint { color: #63776a; font-size: .72rem; line-height: 1.5; }

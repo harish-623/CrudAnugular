@@ -1,0 +1,84 @@
+<section class="verification-shell" aria-labelledby="verification-heading">
+  <div class="verification-heading">
+    <div>
+      <p class="section-kicker">Administration</p>
+      <h1 id="verification-heading">Driver verification</h1>
+      <p class="muted">Review licence applications before allowing drivers to publish rides.</p>
+    </div>
+    <button *ngIf="!forbidden" class="button button--secondary" type="button" (click)="load()" [disabled]="loading || saving">Refresh queue</button>
+  </div>
+
+  <div *ngIf="error" class="feedback error" role="alert">{{ error }}</div>
+  <div *ngIf="notice" class="feedback success" role="status">{{ notice }}</div>
+  <div *ngIf="forbidden" class="empty"><a routerLink="/home">Return to home</a></div>
+
+  <ng-container *ngIf="!forbidden">
+    <div class="queue-toolbar">
+      <div class="filter-tabs" role="group" aria-label="Filter applications">
+        <button *ngFor="let item of filters" type="button" [class.active]="filter === item"
+          [attr.aria-pressed]="filter === item" [disabled]="saving"
+          (click)="setFilter(item)">{{ item | titlecase }}</button>
+      </div>
+      <span class="muted" *ngIf="!loading">{{ total }} {{ total === 1 ? 'application' : 'applications' }}</span>
+    </div>
+    <div class="review-grid" [class.with-preview]="selected">
+      <div class="queue-card">
+        <div *ngIf="loading" class="empty" role="status">Loading applications…</div>
+        <div *ngIf="!loading && rows.length === 0" class="empty">
+          <h2>No {{ filter === 'ALL' ? '' : (filter | lowercase) }} applications</h2>
+          <p class="muted">New applications will appear here.</p>
+        </div>
+        <div *ngIf="rows.length" class="table-scroll">
+          <table>
+            <thead><tr><th>Applicant</th><th>Submitted</th><th>Status</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let row of rows" [class.selected]="selected?.userId === row.userId">
+                <td><strong>{{ row.fullname || ('Driver #' + row.userId) }}</strong><small>User #{{ row.userId }}</small></td>
+                <td>{{ row.submittedAt | date:'dd MMM yyyy' }}</td>
+                <td><span class="status" [ngClass]="row.status | lowercase">{{ row.status | titlecase }}</span><small *ngIf="!row.hasDocument">No document</small></td>
+                <td><button class="review-link" type="button" [disabled]="saving" (click)="openReview(row)">Review</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div *ngIf="totalPages > 1" class="pagination">
+          <button type="button" (click)="goPage(page - 1)" [disabled]="page === 0 || saving">Previous</button>
+          <span>Page {{ page + 1 }} of {{ totalPages }}</span>
+          <button type="button" (click)="goPage(page + 1)" [disabled]="page + 1 >= totalPages || saving">Next</button>
+        </div>
+      </div>
+
+      <aside *ngIf="selected as row" class="review-card">
+        <div class="review-heading">
+          <div><h2>{{ row.fullname || ('Driver #' + row.userId) }}</h2><span class="muted">Application #{{ row.userId }}</span></div>
+          <button class="close-review" type="button" (click)="closeReview()" aria-label="Close review" [disabled]="saving">×</button>
+        </div>
+        <dl class="details">
+          <div><dt>Licence number</dt><dd>{{ row.dlNumber }}</dd></div>
+          <div><dt>Status</dt><dd><span class="status" [ngClass]="row.status | lowercase">{{ row.status | titlecase }}</span></dd></div>
+          <div *ngIf="row.reviewedAt"><dt>Last reviewed</dt><dd>{{ row.reviewedAt | date:'dd MMM yyyy, h:mm a' }} · Admin #{{ row.reviewedBy }}</dd></div>
+        </dl>
+        <div *ngIf="row.rejectionReason" class="feedback rejection"><strong>Last rejection reason</strong><p>{{ row.rejectionReason }}</p></div>
+        <h3>Driving licence document</h3>
+        <div *ngIf="previewLoading" class="empty" role="status">Loading protected image…</div>
+        <div *ngIf="previewError" class="feedback error" role="alert">{{ previewError }}</div>
+        <div *ngIf="!row.hasDocument" class="empty">No licence image was submitted. Approval is unavailable.</div>
+        <div *ngIf="previewUrl" class="document">
+          <div class="image-scroll"><img [src]="previewUrl" alt="Submitted driving licence" [class.zoomed]="zoom"
+              (load)="documentLoaded = true" (error)="documentLoaded = false; previewError = 'Unable to display the image.'" /></div>
+          <button class="review-link" type="button" (click)="zoom = !zoom">{{ zoom ? 'Fit to panel' : 'View full size' }}</button>
+        </div>
+        <div *ngIf="row.status === 'PENDING'" class="decision">
+          <h3>Review decision</h3>
+          <p class="muted">Check the licence number, identity, validity and authenticity before approving. This is a manual review, not an automatic verification.</p>
+          <label class="review-check"><input type="checkbox" [(ngModel)]="reviewed" [disabled]="!documentLoaded || saving" /> I have reviewed the licence and confirmed it is valid.</label>
+          <button class="button button--primary" type="button" [disabled]="!canApprove" (click)="decide('APPROVED')">{{ saving ? 'Saving…' : 'Approve driver' }}</button>
+          <label for="rejection-reason">Rejection reason</label>
+          <textarea id="rejection-reason" rows="3" maxlength="500" [(ngModel)]="reason" [disabled]="saving" placeholder="Explain what the driver needs to correct."></textarea>
+          <small class="muted">{{ reason.length }}/500 · Visible to the applicant</small>
+          <button class="reject-button" type="button" [disabled]="!canReject" (click)="decide('REJECTED')">Reject application</button>
+        </div>
+      </aside>
+    </div>
+  </ng-container>
+</section>

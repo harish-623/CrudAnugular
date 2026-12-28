@@ -1,4 +1,4 @@
-<header class="site-header">
+<header class="site-header" [class.site-header--traveler]="isLoggedIn && !isAdmin">
   <div class="site-header__inner">
     <a class="brand" [routerLink]="isAdmin ? '/admin/driver-verification' : '/home'" aria-label="VyroPool home" (click)="closeNavigation()">
       <span class="brand__mark" aria-hidden="true">
@@ -11,7 +11,7 @@
       <span class="brand__wordmark">Vyro<span>Pool</span></span>
     </a>
 
-    <button class="site-menu-toggle" type="button" (click)="toggleNavigation()"
+    <button id="site-menu-toggle" class="site-menu-toggle" type="button" (click)="toggleNavigation()"
       [attr.aria-expanded]="navigationOpen" aria-controls="primary-navigation"
       [attr.aria-label]="navigationOpen ? 'Close navigation menu' : 'Open navigation menu'">
       <span></span><span></span>
@@ -29,25 +29,76 @@
         </div>
       </ng-container>
       <ng-template #travelerNavigation>
-        <div class="site-nav__links">
-          <a routerLink="/home" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeNavigation()">Home</a>
-          <a routerLink="/about" routerLinkActive="is-active" (click)="closeNavigation()">About</a>
-          <a routerLink="/help-center" routerLinkActive="is-active" (click)="closeNavigation()">Help</a>
-          <a *ngIf="isLoggedIn" routerLink="/my-publish-rides" routerLinkActive="is-active" (click)="closeNavigation()">My published rides</a>
-          <a *ngIf="isLoggedIn" routerLink="/approve-request" routerLinkActive="is-active" (click)="closeNavigation()">Requests</a>
-        </div>
-        <div class="site-nav__actions">
-          <a class="button button--nav" routerLink="/publish-ride" (click)="closeNavigation()">+ Publish ride</a>
-          <ng-container *ngIf="isLoggedIn; else guestActions">
-            <button type="button" class="nav-text-button" (click)="goToMyRides()">My rides</button>
-            <button type="button" class="nav-text-button" (click)="goToProfile()">Profile</button>
-            <button type="button" class="nav-text-button" (click)="logout()">Sign out</button>
-          </ng-container>
-          <ng-template #guestActions>
+        <ng-container *ngIf="isLoggedIn; else guestNavigation">
+          <div class="site-nav__links traveler-links">
+            <a routerLink="/home" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }"
+              ariaCurrentWhenActive="page" (click)="closeNavigation()">Home</a>
+            <button type="button" class="nav-text-button traveler-link" [class.is-active]="isCurrentRoute('/my-rides')"
+              [attr.aria-current]="isCurrentRoute('/my-rides') ? 'page' : null" (click)="goToMyRides()">My rides</button>
+            <div class="nav-dropdown" id="driving-dropdown">
+              <button type="button" id="driving-trigger" class="nav-dropdown-trigger traveler-link" (click)="toggleDropdown('driving')"
+                [class.is-active]="isDrivingRoute" [attr.aria-expanded]="openDropdown === 'driving'" aria-controls="driving-menu">
+                Driving
+                <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="nav-dropdown-panel driving-panel" id="driving-menu" [hidden]="openDropdown !== 'driving'">
+                <a class="nav-menu-item" routerLink="/my-publish-rides" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeNavigation()">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 12 2-5h12l2 5m-16 0h16v7H4zm2 7v2m12-2v2M7 15h2m6 0h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>My published rides<small>Manage rides you offer</small></span>
+                </a>
+                <a class="nav-menu-item" routerLink="/approve-request" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeNavigation()">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M9 4V2h6v2m-6 8 2 2 4-4m-6 7h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Ride requests<small>Review passenger requests</small></span>
+                </a>
+              </div>
+            </div>
+            <a routerLink="/help-center" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeNavigation()">Help</a>
+          </div>
+          <div class="site-nav__actions traveler-actions">
+            <a class="button button--nav publish-nav" routerLink="/publish-ride" (click)="closeNavigation()">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4.5v11m-5.5-5.5h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Publish ride
+            </a>
+            <div class="nav-dropdown account-dropdown" id="account-dropdown">
+              <button type="button" class="account-trigger nav-dropdown-trigger" id="account-trigger"
+                (click)="toggleDropdown('account')" [class.is-active]="isCurrentRoute('/profile')"
+                [attr.aria-expanded]="openDropdown === 'account'" aria-controls="account-menu">
+                <span class="account-avatar" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 19v-1a6.5 6.5 0 0 1 13 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </span>
+                <span>Account</span>
+                <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="nav-dropdown-panel account-panel" id="account-menu" [hidden]="openDropdown !== 'account'">
+                <button type="button" class="nav-menu-item" [class.is-active]="isCurrentRoute('/profile')" (click)="goToProfile()">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 19v-1a6.5 6.5 0 0 1 13 0v1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  <span>My profile</span>
+                </button>
+                <a class="nav-menu-item" routerLink="/about" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeNavigation()">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  <span>About VyroPool</span>
+                </a>
+                <div class="nav-menu-separator"></div>
+                <button type="button" class="nav-menu-item nav-signout" (click)="logout()">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5v16h5m-1-8h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+        <ng-template #guestNavigation>
+          <div class="site-nav__links">
+            <a routerLink="/home" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeNavigation()">Home</a>
+            <a routerLink="/about" routerLinkActive="is-active" (click)="closeNavigation()">About</a>
+            <a routerLink="/help-center" routerLinkActive="is-active" (click)="closeNavigation()">Help</a>
+          </div>
+          <div class="site-nav__actions">
+            <a class="button button--nav" routerLink="/publish-ride" (click)="closeNavigation()">+ Publish ride</a>
             <a class="nav-text-button" routerLink="/login" routerLinkActive="is-active" (click)="closeNavigation()">Sign in</a>
             <a class="button button--nav" routerLink="/register" (click)="closeNavigation()">Get started <span aria-hidden="true">↗</span></a>
-          </ng-template>
-        </div>
+          </div>
+        </ng-template>
       </ng-template>
     </nav>
   </div>

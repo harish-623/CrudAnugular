@@ -1,5 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { Subscription } from 'rxjs';
 @Component({
@@ -11,6 +11,8 @@ export class AppComponent implements OnInit, OnDestroy {
   title = 'my-login-app';
   currentYear = new Date().getFullYear();
   navigationOpen = false;
+  openDropdown: 'driving' | 'account' | null = null;
+  private navigationSubscription?: Subscription;
   private authSubscription?: Subscription;
 
   constructor(
@@ -29,6 +31,10 @@ export class AppComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.authSubscription = this.authService.isLoggedIn$.subscribe(status => {
       this.isLoggedIn = status;
+      this.closeNavigation();
+    });
+    this.navigationSubscription = this.router.events.subscribe(event => {
+      if (event instanceof NavigationEnd) this.closeNavigation();
     });
     this.id = localStorage.getItem('id') || '';
     this.driverId = localStorage.getItem('driverId') || '';
@@ -36,14 +42,62 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.authSubscription?.unsubscribe();
+    this.navigationSubscription?.unsubscribe();
   }
 
   toggleNavigation() {
     this.navigationOpen = !this.navigationOpen;
+    this.openDropdown = null;
+  }
+
+  toggleDropdown(dropdown: 'driving' | 'account'): void {
+    this.openDropdown = this.openDropdown === dropdown ? null : dropdown;
   }
 
   closeNavigation() {
     this.navigationOpen = false;
+    this.openDropdown = null;
+  }
+
+  isCurrentRoute(path: string): boolean {
+    const current = this.router.url.split(/[?#]/)[0];
+    return current === path || current.startsWith(path + '/');
+  }
+
+  get isDrivingRoute(): boolean {
+    return ['/my-publish-rides', '/approve-request', '/view-details', '/start-ride']
+      .some(path => this.isCurrentRoute(path));
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (!target.closest('.site-header')) this.closeNavigation();
+    else if (!target.closest('.nav-dropdown')) this.openDropdown = null;
+  }
+
+  @HostListener('document:focusin', ['$event'])
+  onDocumentFocus(event: FocusEvent): void {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (this.openDropdown && !target.closest('#' + this.openDropdown + '-dropdown')) {
+      this.openDropdown = null;
+    }
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: KeyboardEvent): void {
+    if (this.openDropdown) {
+      const trigger = document.getElementById(this.openDropdown + '-trigger');
+      this.openDropdown = null;
+      trigger?.focus();
+      event.preventDefault();
+    } else if (this.navigationOpen) {
+      this.closeNavigation();
+      document.getElementById('site-menu-toggle')?.focus();
+      event.preventDefault();
+    }
   }
 
   goToProfile() {

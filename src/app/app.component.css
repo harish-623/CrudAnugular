@@ -1,3 +1,8 @@
 :host {
   display: block;
 }
+
+.admin-role {
+  display: inline-flex; align-items: center; border-radius: 999px;
+  background: #e8f2ec; color: #176b58; padding: 6px 12px; font-size: 12px; font-weight: 700;
+}

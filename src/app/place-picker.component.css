@@ -1,0 +1,20 @@
+:host { display: block; min-width: 0; }
+.place-picker { position: relative; min-width: 0; }
+.place-field { display: flex; align-items: stretch; min-width: 0; border: 1px solid #d6ded9; border-radius: 12px; background: #fff; overflow: hidden; min-height: 54px; }
+.place-field:focus-within { border-color: #196955; box-shadow: 0 0 0 3px rgba(25,105,85,.12); }
+.place-input { min-width: 0; width: 100%; padding: 12px; color: #172c25; font: inherit; border: 0; background: transparent; outline: none; }
+.place-input::placeholder { color: #697872; opacity: 1; }
+.place-search { flex-shrink: 0; padding: 0 10px; color: #155c49; font: inherit; font-size: .82rem; font-weight: 700; background: #edf5ef; border: 0; border-left: 1px solid #d6ded9; cursor: pointer; }
+.place-search span { font-size: 1.15rem; }
+.place-search:disabled { cursor: default; opacity: .65; }
+.place-search:focus-visible, .place-results button:focus-visible { outline: 2px solid #196955; outline-offset: -3px; }
+.place-results { position: absolute; z-index: 30; top: calc(100% + 6px); width: 100%; min-width: 0; background: white; color: #21372d; border: 1px solid #d6ded9; border-radius: 12px; box-shadow: 0 10px 32px rgba(17,53,40,.16); overflow: hidden; }
+.place-results p { padding: 12px; margin: 0; font-size: .85rem; }
+.place-results ul { list-style: none; padding: 0; margin: 0; max-height: 260px; overflow-y: auto; }
+.place-results li + li { border-top: 1px solid #e8ede9; }
+.place-results li button { display: grid; gap: 4px; text-align: left; width: 100%; background: white; border: 0; padding: 12px; cursor: pointer; font: inherit; color: inherit; overflow-wrap: anywhere; }
+.place-results li button:hover { background: #edf5ef; }
+.place-results small { font-size: .77rem; color: #697872; }
+.place-credit { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-top: 1px solid #e8ede9; font-size: .7rem; }
+.place-credit a { color: #155c49; }
+.place-credit button { background: transparent; color: #155c49; border: 0; padding: 4px; font: inherit; cursor: pointer; }

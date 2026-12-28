@@ -1,6 +1,6 @@
 <header class="site-header">
   <div class="site-header__inner">
-    <a class="brand" routerLink="/home" aria-label="VyroPool home" (click)="closeNavigation()">
+    <a class="brand" [routerLink]="isAdmin ? '/admin/driver-verification' : '/home'" aria-label="VyroPool home" (click)="closeNavigation()">
       <span class="brand__mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none">
           <path d="M5 19.5 9.2 11h13.6l4.2 8.5v5H5v-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -18,30 +18,37 @@
     </button>
 
     <nav id="primary-navigation" class="site-nav" [class.site-nav--open]="navigationOpen" aria-label="Main navigation">
-      <div class="site-nav__links">
-        <a routerLink="/home" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }"
-          (click)="closeNavigation()">Home</a>
-        <a routerLink="/about" routerLinkActive="is-active" (click)="closeNavigation()">About</a>
-        <a routerLink="/help-center" routerLinkActive="is-active" (click)="closeNavigation()">Help</a>
-        <a *ngIf="isAdmin" routerLink="/admin/driver-verification" routerLinkActive="is-active" (click)="closeNavigation()">Driver verification</a>
-        <a *ngIf="isLoggedIn && !isAdmin" routerLink="/my-publish-rides" routerLinkActive="is-active"
-          (click)="closeNavigation()">My published rides</a>
-        <a *ngIf="isLoggedIn && !isAdmin" routerLink="/approve-request" routerLinkActive="is-active"
-          (click)="closeNavigation()">Requests</a>
-      </div>
-
-      <div class="site-nav__actions">
-        <a class="button button--nav" routerLink="/publish-ride" (click)="closeNavigation()">+ Publish ride</a>
-        <ng-container *ngIf="isLoggedIn; else guestActions">
-          <button type="button" class="nav-text-button" (click)="goToMyRides()">My rides</button>
+      <ng-container *ngIf="isAdmin; else travelerNavigation">
+        <div class="site-nav__links">
+          <a routerLink="/admin/driver-verification" routerLinkActive="is-active" (click)="closeNavigation()">Admin dashboard</a>
+        </div>
+        <div class="site-nav__actions">
+          <span class="admin-role">Administrator</span>
           <button type="button" class="nav-text-button" (click)="goToProfile()">Profile</button>
           <button type="button" class="nav-text-button" (click)="logout()">Sign out</button>
-        </ng-container>
-        <ng-template #guestActions>
-          <a class="nav-text-button" routerLink="/login" routerLinkActive="is-active" (click)="closeNavigation()">Sign in</a>
-          <a class="button button--nav" routerLink="/register" (click)="closeNavigation()">Get started <span aria-hidden="true">↗</span></a>
-        </ng-template>
-      </div>
+        </div>
+      </ng-container>
+      <ng-template #travelerNavigation>
+        <div class="site-nav__links">
+          <a routerLink="/home" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeNavigation()">Home</a>
+          <a routerLink="/about" routerLinkActive="is-active" (click)="closeNavigation()">About</a>
+          <a routerLink="/help-center" routerLinkActive="is-active" (click)="closeNavigation()">Help</a>
+          <a *ngIf="isLoggedIn" routerLink="/my-publish-rides" routerLinkActive="is-active" (click)="closeNavigation()">My published rides</a>
+          <a *ngIf="isLoggedIn" routerLink="/approve-request" routerLinkActive="is-active" (click)="closeNavigation()">Requests</a>
+        </div>
+        <div class="site-nav__actions">
+          <a class="button button--nav" routerLink="/publish-ride" (click)="closeNavigation()">+ Publish ride</a>
+          <ng-container *ngIf="isLoggedIn; else guestActions">
+            <button type="button" class="nav-text-button" (click)="goToMyRides()">My rides</button>
+            <button type="button" class="nav-text-button" (click)="goToProfile()">Profile</button>
+            <button type="button" class="nav-text-button" (click)="logout()">Sign out</button>
+          </ng-container>
+          <ng-template #guestActions>
+            <a class="nav-text-button" routerLink="/login" routerLinkActive="is-active" (click)="closeNavigation()">Sign in</a>
+            <a class="button button--nav" routerLink="/register" (click)="closeNavigation()">Get started <span aria-hidden="true">↗</span></a>
+          </ng-template>
+        </div>
+      </ng-template>
     </nav>
   </div>
 </header>
@@ -50,7 +57,10 @@
   <router-outlet></router-outlet>
 </main>
 
-<footer class="site-footer">
+<!-- Outside the animated route host: fixed widgets stay anchored to the viewport. -->
+<app-floating-support *ngIf="!isAdmin"></app-floating-support>
+
+<footer *ngIf="!isAdmin" class="site-footer">
   <div class="site-footer__main">
     <div class="site-footer__brand">
       <a class="brand brand--footer" routerLink="/home">

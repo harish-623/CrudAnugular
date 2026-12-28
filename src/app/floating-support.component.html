@@ -1,0 +1,57 @@
+<div class="sos-widget">
+  <section *ngIf="sosOpen" class="sos-panel" aria-labelledby="sos-title">
+    <div class="sos-panel__heading">
+      <h2 id="sos-title">Emergency SOS</h2>
+      <button type="button" class="sos-close" aria-label="Close SOS panel" (click)="sosOpen = false">×</button>
+    </div>
+    <p *ngIf="!signedIn">Sign in and configure an emergency contact before sending an alert.</p>
+    <ng-container *ngIf="signedIn">
+      <p>Send your current location to your configured emergency contact. Only send in an emergency.</p>
+      <p class="sos-note">This is not an emergency services call.</p>
+      <p *ngIf="sosMessage" [class.sos-error]="sosFailed" role="status">{{ sosMessage }}</p>
+      <button type="button" class="sos-send" (click)="sendSOS()" [disabled]="sosSending">{{ sosSending ? 'Sending…' : 'Send SOS alert' }}</button>
+    </ng-container>
+    <a *ngIf="!signedIn" routerLink="/login" (click)="sosOpen = false">Sign in</a>
+  </section>
+  <button class="sos-button" type="button" (click)="toggleSOS()" aria-label="Open emergency SOS" [attr.aria-expanded]="sosOpen">
+    <span class="sos-button__icon" aria-hidden="true">!</span>
+    <span>SOS</span>
+  </button>
+</div>
+
+<div class="vyro-chat-root">
+  <section class="vyro-chat-panel" *ngIf="chatOpen" aria-label="Vyro Assist chat">
+    <header class="vyro-chat-header">
+      <div class="vyro-chat-header__identity">
+        <span class="vyro-chat-avatar" aria-hidden="true">V</span>
+        <div><strong>Vyro Assist</strong><span>Here for the journey</span></div>
+      </div>
+      <div class="vyro-chat-header__actions">
+        <button type="button" class="chat-icon-button" (click)="clearChatHistory()" [disabled]="chatLoading" aria-label="Clear chat history">↻</button>
+        <button type="button" class="chat-icon-button" (click)="closeChat()" aria-label="Close chat">×</button>
+      </div>
+    </header>
+    <div #floatingChatWindow class="vyro-chat-messages" aria-live="polite">
+      <div *ngFor="let message of chatMessages" class="chat-message" [ngClass]="message.role">
+        <div class="message-bubble">
+          <span class="message-meta">{{ message.role === 'user' ? 'You' : 'Vyro Assist' }}</span>
+          <p [innerHTML]="formatMessageText(message.text)"></p>
+        </div>
+      </div>
+      <div *ngIf="chatLoading" class="chat-thinking" role="status">Thinking<span>…</span></div>
+    </div>
+    <form class="vyro-chat-compose" (ngSubmit)="sendChat()">
+      <label class="visually-hidden" for="floating-chat-prompt">Ask Vyro Assist a question</label>
+      <input id="floating-chat-prompt" type="text" name="chatPrompt" [(ngModel)]="chatPrompt"
+        placeholder="Ask us anything…" [disabled]="chatLoading" />
+      <button type="submit" [disabled]="chatLoading || !chatPrompt.trim()" aria-label="Send message">↗</button>
+    </form>
+    <button class="chat-full-link" type="button" (click)="openSupportChat()">Open full support chat <span aria-hidden="true">↗</span></button>
+  </section>
+  <button class="vyro-chat-launcher" type="button" (click)="toggleChat()" [attr.aria-expanded]="chatOpen"
+    [attr.aria-label]="chatOpen ? 'Close Vyro Assist' : 'Open Vyro Assist'">
+    <span aria-hidden="true">{{ chatOpen ? '×' : '✳' }}</span>
+    <span>{{ chatOpen ? 'Close' : 'Ask Vyro' }}</span>
+  </button>
+</div>
+

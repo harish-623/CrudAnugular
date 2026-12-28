@@ -1,0 +1,23 @@
+<div class="place-picker" (keydown.escape)="close($event)">
+  <div class="place-field">
+    <input class="place-input" type="text" [id]="inputId" [value]="value" [placeholder]="placeholder"
+      maxlength="255" autocomplete="off" [disabled]="disabled" [attr.aria-controls]="open ? inputId + '-results' : null"
+      (input)="onInput($any($event.target).value)" (blur)="onBlur()" (keydown.enter)="search($event)">
+    <button type="button" class="place-search" [disabled]="disabled || loading" [attr.aria-label]="'Search maps for ' + placeholder"
+      [attr.aria-expanded]="open" (click)="search()">
+      <span aria-hidden="true">⌕</span> Search
+    </button>
+  </div>
+  <div *ngIf="open" class="place-results" [id]="inputId + '-results'">
+    <p *ngIf="loading" role="status">Searching maps…</p>
+    <p *ngIf="message" role="status">{{ message }}</p>
+    <ul *ngIf="places.length" aria-label="Map search results">
+      <li *ngFor="let place of places"><button type="button" (click)="selectPlace(place)">
+        <strong>{{ place.value }}</strong><small>{{ place.label }}</small>
+      </button></li>
+    </ul>
+    <div class="place-credit"> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+      <button type="button" (click)="close()">Close</button>
+    </div>
+  </div>
+</div>

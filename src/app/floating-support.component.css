@@ -1,0 +1,20 @@
+:host { display: block; height: 0; width: 0; }
+.sos-widget {
+  position: fixed; left: max(16px, env(safe-area-inset-left));
+  bottom: max(24px, env(safe-area-inset-bottom)); z-index: 1350;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+}
+.sos-widget .sos-button { position: static; min-height:48px; padding:0 16px 0 9px; font-size:13px; }
+.sos-panel { width: min(340px, calc(100vw - 32px)); padding: 18px; border: 1px solid #efd8d3; border-radius: 16px; background:#fff; box-shadow:0 12px 42px #30232325; max-height:calc(100dvh - 110px); overflow:auto; }
+.sos-panel__heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.sos-panel h2 { font-size:18px; margin:0 0 8px; color:#963c37; }
+.sos-panel p { font-size:13px; margin:0 0 12px; }
+.sos-note { color:#747474; }
+.sos-panel .sos-error { color:#a32c2d; }
+.sos-close { border:0; background:transparent; color:#6e514c; font-size:25px; cursor:pointer; }
+.sos-send { display:block; width:100%; padding:11px; border:0; background:#ab3d37; color:white; font-weight:650; border-radius:9px; cursor:pointer; }
+.sos-send:disabled { opacity:.6; cursor:wait; }
+.vyro-chat-root { position: fixed; z-index:1350; right:max(16px, env(safe-area-inset-right)); bottom:max(24px, env(safe-area-inset-bottom)); }
+.vyro-chat-panel { max-height:min(570px,calc(100dvh - 112px)); }
+.vyro-chat-launcher { font-size:13px; }
+@media(max-width:600px) { .sos-widget,.vyro-chat-root { bottom:max(16px, env(safe-area-inset-bottom)); } .sos-widget { left:12px; } .vyro-chat-root {right:12px;} .sos-widget .sos-button,.vyro-chat-launcher { min-height:44px; } }

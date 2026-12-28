@@ -2,6 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 
+type DriverApplicationStatus = 'NOT_SUBMITTED' | 'PENDING' | 'APPROVED' | 'REJECTED';
+
 type EligibilityState = 'checking' | 'eligible' | 'verification-required' | 'sign-in' | 'error';
 
 @Component({
@@ -21,6 +23,9 @@ export class PublishRideComponent implements OnInit {
   instantBooking = false;
 
   eligibility: EligibilityState = 'checking';
+  applicationStatus?: DriverApplicationStatus;
+  hasDocument = false;
+  rejectionReason?: string;
   loading = false;
   today = '';
   successMessage: string | null = null;
@@ -79,8 +84,13 @@ export class PublishRideComponent implements OnInit {
     }
     this.eligibility = 'checking';
     this.errorMessage = null;
-    this.http.get<{ eligible: boolean }>(`${environment.apiUrl}/eligible/${id}`).subscribe({
-      next: result => this.eligibility = result.eligible === true ? 'eligible' : 'verification-required',
+    this.http.get<{ eligible: boolean; status?: DriverApplicationStatus; hasDocument?: boolean; rejectionReason?: string | null }>(`${environment.apiUrl}/eligible/${id}`).subscribe({
+      next: result => {
+        this.applicationStatus = result.status;
+        this.hasDocument = result.hasDocument === true;
+        this.rejectionReason = result.rejectionReason || undefined;
+        this.eligibility = result.eligible === true ? 'eligible' : 'verification-required';
+      },
       error: (err: HttpErrorResponse) => {
         this.eligibility = err.status === 401 ? 'sign-in' : 'error';
         if (err.status !== 401) this.errorMessage = 'Unable to check driver verification. Please try again.';

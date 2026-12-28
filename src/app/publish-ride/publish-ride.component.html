@@ -60,9 +60,15 @@
       </div>
       <div *ngIf="eligibility === 'verification-required'" class="publish-state">
         <h3>Driver verification required</h3>
-        <p>Submit your driving licence for approval before publishing. If you have already submitted it, wait for an administrator to verify your profile, then check again.</p>
+        <ng-container *ngIf="applicationStatus === 'PENDING' && hasDocument; else submitLicence">
+          <p role="status">Your licence is pending administrator review. Check again after approval.</p>
+        </ng-container>
+        <ng-template #submitLicence>
+          <p *ngIf="applicationStatus === 'REJECTED'; else newApplication">Your application was rejected. <strong>{{ rejectionReason }}</strong> Submit corrected details and a new photo.</p>
+          <ng-template #newApplication><p>Submit your licence number and a clear photo for administrator approval before publishing.</p></ng-template>
+        </ng-template>
         <div class="publish-state__actions">
-          <a class="button button--primary" routerLink="/driver-registration">Submit licence</a>
+          <a *ngIf="applicationStatus !== 'PENDING' || !hasDocument" class="button button--primary" routerLink="/driver-registration">{{ applicationStatus === 'REJECTED' ? 'Resubmit licence' : 'Submit licence' }}</a>
           <button class="button button--secondary" type="button" (click)="checkEligibility()">Check verification status</button>
         </div>
       </div>

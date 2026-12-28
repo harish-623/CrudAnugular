@@ -17,9 +17,10 @@ export class DriverRegistrationComponent {
   loading = false;
   message = '';
   registrationFailed = false;
+  submitted = false;
 
   driverForm = this.fb.group({
-    dlNumber: ['', Validators.required]
+    dlNumber: ['', [Validators.required, Validators.maxLength(40)]]
   });
 
   constructor(
@@ -29,39 +30,40 @@ export class DriverRegistrationComponent {
   ) { }
 
   ngOnInit(): void {
-  const driverId = localStorage.getItem('driverId');
-  console.log(driverId)
-}
+    if (!localStorage.getItem('token') || !(localStorage.getItem('driverId') || localStorage.getItem('id'))) {
+      this.router.navigate(['/login']);
+    }
+  }
   submit(): void {
-    if (this.driverForm.invalid) {
+    if (this.driverForm.invalid || this.loading || this.submitted) {
       return;
     }
 
-    const userId = Number(localStorage.getItem('driverId'));
+    const userId = Number(localStorage.getItem('driverId') || localStorage.getItem('id'));
 
-    if (!userId) {
+    if (!localStorage.getItem('token') || !Number.isSafeInteger(userId) || userId <= 0) {
       this.message = 'Invalid user session. Please login again.';
+      this.registrationFailed = true;
       return;
     }
 
+    const dlNumber = (this.driverForm.value.dlNumber || '').trim();
+    if (!dlNumber) {
+      this.registrationFailed = true;
+      this.message = 'Enter a valid driving licence number.';
+      return;
+    }
     this.loading = true;
     this.registrationFailed = false;
 
-    const payload = {
-      userId,
-      dlNumber: this.driverForm.value.dlNumber as string
-    };
+    const payload = { userId, dlNumber };
 
     this.registerDriver(payload).subscribe({
       next: () => {
-        this.message = 'Driver registered successfully. Awaiting verification.';
+        this.message = 'Licence submitted. Ride publishing will be available after approval. You can check your verification status from Publish ride.';
         this.loading = false;
+        this.submitted = true;
         this.success.emit();
-       setTimeout(() => {
-  this.router.navigate(['/publish-ride'], {
-    queryParams: { userId: userId }
-  });
-}, 3000); // 2000 ms = 2 seconds
       },
       error: () => {
         this.message = 'Registration failed. Try again.';
@@ -73,6 +75,7 @@ export class DriverRegistrationComponent {
 
   close(): void {
     this.closed.emit();
+    this.router.navigate(['/publish-ride']);
   }
 
   private registerDriver(payload: { userId: number; dlNumber: string }) {

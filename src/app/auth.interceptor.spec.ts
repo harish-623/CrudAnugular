@@ -2,7 +2,7 @@ import { HTTP_INTERCEPTORS, HttpClient } from '@angular/common/http';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { AuthInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { ImageLoaderService } from './image-loader.service';
@@ -46,7 +46,8 @@ describe('AuthInterceptor', () => {
 
   it('shows only Invalid email or password when the login API returns 401', fakeAsync(() => {
     const component = new LoginComponent(
-      new FormBuilder(), {} as ImageLoaderService, http, router, auth
+      new FormBuilder(), {} as ImageLoaderService, http, router, auth,
+      { snapshot: { queryParamMap: convertToParamMap({}) } } as ActivatedRoute
     );
     component.loginForm.setValue({ email: 'test@example.test', password: 'wrong-password' });
     component.onSubmitLogin();
@@ -61,6 +62,18 @@ describe('AuthInterceptor', () => {
     expectNoSessionExpiry();
     tick(5000);
   }));
+
+  it('returns to publish ride after a successful login', () => {
+    const component = new LoginComponent(
+      new FormBuilder(), {} as ImageLoaderService, http, router, auth,
+      { snapshot: { queryParamMap: convertToParamMap({ returnTo: '/publish-ride' }) } } as ActivatedRoute
+    );
+    component.loginForm.setValue({ email: 'test@example.test', password: 'test-password' });
+    component.onSubmitLogin();
+    requests.expectOne(api + '/login').flush({ success: true, id: 7, token: 'test-token', eemergencyEmail: 'N/A' });
+    expect(router.navigate).toHaveBeenCalledWith(['/publish-ride']);
+    expect(localStorage.getItem('driverId')).toBe('7');
+  });
 
   it('does not attach a stale token or expire the session on a login request', () => {
     localStorage.setItem('token', 'old-token');

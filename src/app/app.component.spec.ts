@@ -34,5 +34,6 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand__wordmark')?.textContent).toContain('VyroPool');
+    expect(compiled.querySelector('a[href="/publish-ride"]')?.textContent).toContain('Publish ride');
   });
 });

@@ -30,10 +30,11 @@
       </div>
 
       <div class="site-nav__actions">
+        <a class="button button--nav" routerLink="/publish-ride" (click)="closeNavigation()">+ Publish ride</a>
         <ng-container *ngIf="isLoggedIn; else guestActions">
           <button type="button" class="nav-text-button" (click)="goToMyRides()">My rides</button>
           <button type="button" class="nav-text-button" (click)="goToProfile()">Profile</button>
-          <button type="button" class="button button--nav" (click)="logout()">Sign out</button>
+          <button type="button" class="nav-text-button" (click)="logout()">Sign out</button>
         </ng-container>
         <ng-template #guestActions>
           <a class="nav-text-button" routerLink="/login" routerLinkActive="is-active" (click)="closeNavigation()">Sign in</a>

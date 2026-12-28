@@ -26,9 +26,9 @@ describe('HomepageComponent', () => {
     localStorage.clear();
   });
 
-  it('always shows Publish a ride, including to signed-out visitors', () => {
+  it('hides Publish a ride from signed-out visitors', () => {
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('a[href="/publish-ride"]')?.textContent).toContain('Publish a ride');
+    expect(fixture.nativeElement.querySelector('a[href="/publish-ride"]')).toBeNull();
   });
 
   it('recognizes a token-based session without a stored username', () => {
@@ -70,5 +70,21 @@ describe('HomepageComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Map search is unavailable');
     expect(fixture.componentInstance.goingTo).toBe('Bengaluru');
+  });
+
+  it('removes the home Publish a ride action on sign out', () => {
+    localStorage.setItem('token', 'test-token');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="/publish-ride"]')).not.toBeNull();
+    localStorage.clear();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="/publish-ride"]')).toBeNull();
+  });
+
+  it('does not show a Publish a ride action to administrators', () => {
+    localStorage.setItem('token', 'test-token');
+    localStorage.setItem('role', 'ADMIN');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="/publish-ride"]')).toBeNull();
   });
 });

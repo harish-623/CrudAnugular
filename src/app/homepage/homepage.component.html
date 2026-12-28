@@ -12,7 +12,7 @@
         <a class="button button--light" href="#ride-search">
           Find your ride <span aria-hidden="true">↘</span>
         </a>
-        <a class="button button--quiet" routerLink="/publish-ride">
+        <a *ngIf="canPublishRide" class="button button--quiet" routerLink="/publish-ride">
           Publish a ride <span aria-hidden="true">↗</span>
         </a>
       </div>

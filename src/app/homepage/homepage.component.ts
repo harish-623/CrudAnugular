@@ -31,6 +31,10 @@ export class HomepageComponent {
   loading: boolean = true;
   imageUrl: string = '';
   isLoggedIn = false;
+  // Read the current session, not a stale role/visibility snapshot after sign out.
+  get canPublishRide(): boolean {
+    return !!localStorage.getItem('token') && localStorage.getItem('role') !== 'ADMIN';
+  }
   today!: string;
 
   constructor(private http: HttpClient, private router: Router) {}

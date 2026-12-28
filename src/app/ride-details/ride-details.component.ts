@@ -46,7 +46,8 @@ export class RideDetailsComponent {
           console.log('Ride Details:', this.ride);
         },
         (error) => {
-          console.error('Error fetching ride details:', error);
+          this.loading = false;
+          this.errorMessage = 'Unable to load this ride. Please return to search and try again.';
 
         }
       );
@@ -83,25 +84,27 @@ closePopup() {
 
   bookRide() {
 
-    if (!this.ride) {
-      console.error('Ride details not loaded yet.');
-      return;
-    }
+    if (!this.ride || this.loading) return;
+    this.errorMessage = '';
 
     const passengerId = Number(localStorage.getItem('driverId')); 
-    const rideDriverId = this.ride.riderName.id  
+    const rideDriverId = Number(this.ride.riderName.id);
 
+    if (!localStorage.getItem('token') || !Number.isSafeInteger(passengerId) || passengerId <= 0) {
+      this.router.navigate(['/login']);
+      return;
+    }
     if (passengerId === rideDriverId) {
       alert("🚫 Driver can't book their own ride!");
 
       return; 
     }
 
-    if (!this.selectedPassengers || this.selectedPassengers <= 0) {
-      console.error('⚠️ Please select the number of passengers.');
+    if (!Number.isInteger(this.selectedPassengers) || this.selectedPassengers < 1 ||
+        this.selectedPassengers > Number(this.ride.passengerLimit)) {
+      this.errorMessage = 'Choose a passenger count within the available seats.';
       return;
     }
-    const token = localStorage.getItem('userToken');
     const rideId = this.rideId; 
     // console.log(rideId)
     const seatsBooked = this.selectedPassengers;
@@ -138,7 +141,7 @@ closePopup() {
       },
       error: (err) => {
         console.error('Error booking ride:', err);
-        alert('Failed to book the ride. Please try again.');
+        this.errorMessage = err?.error?.message || 'Failed to book the ride. Please try again.';
         this.loading = false;
       }
     });

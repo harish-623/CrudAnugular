@@ -25,8 +25,11 @@
     <span class="workspace-page__mark" aria-hidden="true">↗</span>
   </div>
 
+  <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+  <a *ngIf="!ride && !loading" routerLink="/home" class="button button--primary">Back to search</a>
+
   <!-- Ride Card -->
-  <div class="row justify-content-center">
+  <div class="row justify-content-center" *ngIf="ride">
     <div class="col-lg-8 col-md-10">
 
       <div class="card shadow-sm border-0 rounded-4">
@@ -57,7 +60,7 @@
               Select Number of Passengers
             </label>
             <input type="number" class="form-control" min="1" [max]="ride.passengerLimit"
-              [(ngModel)]="selectedPassengers" [disabled]="ride.passengerLimit === 0"
+              [(ngModel)]="selectedPassengers" [disabled]="loading || ride.passengerLimit === 0"
               placeholder="Enter passenger count" />
           </div>
 
@@ -68,8 +71,8 @@
 
           <!-- Book Button -->
           <button class="btn btn-primary w-100 py-2 fw-semibold mb-4" (click)="bookRide()"
-            [disabled]="ride.passengerLimit === 0">
-            Book Ride
+            [disabled]="loading || ride.passengerLimit <= 0 || selectedPassengers < 1 || selectedPassengers > ride.passengerLimit">
+            {{ ride.instantBooking ? 'Book ride' : 'Request to join' }}
           </button>
 
           <hr>

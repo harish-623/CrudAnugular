@@ -31,33 +31,6 @@ export class PublishRideComponent implements OnInit {
   successMessage: string | null = null;
   errorMessage: string | null = null;
   readonly seatOptions = [1, 2, 3, 4, 5, 6, 7];
-  readonly placesList = [
-    'Hyderabad',
-    'Bangalore',
-    'Gachibowli,Hyderabad',
-    'Secunderabad,Hyderabad',
-    'KukataPally,Hyderabad',
-    'HitechCity,Hyderabad',
-    'Shamshabad,Hyderabad',
-    'Aramghar,Hyderabad',
-    'Bellary Chowrastha,Kurnool',
-    'Kurnool Bus stand, Kurnool',
-    'MGBS,Hyderabad',
-    'C-Camp ,Kurnool',
-    'Manikonda, Hyderabad',
-    'Marathalli, Bangalore',
-    'Whitefield, Bangalore',
-    'Electronic City, Bangalore',
-    'Indiranagar, Bangalore',
-    'Koramangala, Bangalore',
-    'MG Road, Bangalore',
-    'Hebbal, Bangalore',
-    'Rajajinagar, Bangalore',
-    'Yellahanka, Bangalore',
-    'Anathapuram,Andhrapradesh',
-    'Rayachoti,Andhrapradesh',
-    'Kadapa,Andhrapradesh'
-  ];
 
   constructor(private http: HttpClient) {}
 

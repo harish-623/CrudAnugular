@@ -67,7 +67,7 @@
 
 .publish-card {
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid #e8ede8;
   border-radius: 22px;
   background: #fff;
@@ -158,3 +158,5 @@
 .publish-state .button { min-height: 43px; width: fit-content; }
 .publish-state .button--secondary { border-color: #b9cfc1; background: #fff; color: #1d4638; }
 .field-hint { color: #63776a; font-size: .72rem; line-height: 1.5; }
+
+.publish-form app-place-picker { font-size: .82rem; }

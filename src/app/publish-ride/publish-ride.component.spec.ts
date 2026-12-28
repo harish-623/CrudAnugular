@@ -1,3 +1,4 @@
+import { PlacePickerComponent } from '../place-picker.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +14,7 @@ describe('PublishRideComponent', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule, RouterTestingModule],
+      imports: [PlacePickerComponent, HttpClientTestingModule, FormsModule, RouterTestingModule],
       declarations: [PublishRideComponent]
     });
     requests = TestBed.inject(HttpTestingController);

@@ -45,12 +45,13 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('my-login-app');
   });
 
-  it('should render the VyroPool brand', () => {
+  it('should render the VyroPool brand without Publish ride for guests', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand__wordmark')?.textContent).toContain('VyroPool');
-    expect(compiled.querySelector('a[href="/publish-ride"]')?.textContent).toContain('Publish ride');
+    expect(compiled.querySelector('a[href="/publish-ride"]')).toBeNull();
+    expect(compiled.querySelector('nav a[href="/login"]')?.textContent).toContain('Sign in');
   });
 
   it('anchors support controls outside the animated route content', () => {
@@ -76,7 +77,7 @@ describe('AppComponent', () => {
     loggedIn.next(false);
     fixture.detectChanges();
     expect(root.querySelector('nav a[href="/admin/driver-verification"]')).toBeNull();
-    expect(root.querySelector('nav a[href="/publish-ride"]')).not.toBeNull();
+    expect(root.querySelector('nav a[href="/publish-ride"]')).toBeNull();
   });
 
   it('groups rider actions into driving and account disclosures, without admin links', () => {
@@ -123,5 +124,20 @@ describe('AppComponent', () => {
     (root.querySelector('#account-menu button') as HTMLButtonElement).click();
     expect(navigate).toHaveBeenCalledWith(['/profile'], { queryParams: { driverId: '7' } });
     expect(fixture.componentInstance.openDropdown).toBeNull();
+  });
+
+  it('removes Publish ride immediately after normal user sign out', () => {
+    signInUser();
+    const fixture = TestBed.createComponent(AppComponent);
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('nav a[href="/publish-ride"]')).not.toBeNull();
+    fixture.componentInstance.logout();
+    fixture.detectChanges();
+    expect(root.querySelector('nav a[href="/publish-ride"]')).toBeNull();
+    expect(root.querySelector('nav a[href="/login"]')).not.toBeNull();
+    expect(root.querySelector('nav a[href="/register"]')).not.toBeNull();
+    expect(localStorage.getItem('token')).toBeNull();
   });
 });

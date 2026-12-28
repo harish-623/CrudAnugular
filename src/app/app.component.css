@@ -84,12 +84,10 @@
 .nav-dropdown-trigger[aria-expanded="true"] .nav-chevron { transform: rotate(180deg); }
 .button.publish-nav {
   padding: 0 16px;
-  gap: 7px;
   min-height: 42px;
   border-radius: 10px;
   white-space: nowrap;
 }
-.publish-nav svg { width: 17px; height: 17px; flex: 0 0 auto; }
 .account-dropdown { padding-left: 16px; border-left: 1px solid #e5ebe7; }
 .account-trigger {
   gap: 8px;

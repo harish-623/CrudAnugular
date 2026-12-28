@@ -41,6 +41,8 @@ export class HomepageComponent {
   isLoggedIn = false;
   today!: string;
   placesList: string[] = [
+    'Hyderabad',
+    'Bangalore',
     'Gachibowli,Hyderabad',
     'Secunderabad,Hyderabad',
     'KukataPally,Hyderabad',
@@ -174,10 +176,10 @@ export class HomepageComponent {
     this.username = localStorage.getItem('username') || '';
     this.driverId = localStorage.getItem('driverId') || '';
     this.email = localStorage.getItem('emergencyEmail') || '';
-    this.isLoggedIn = !!localStorage.getItem('username');
+    this.isLoggedIn = !!localStorage.getItem('token');
     this.loading = false;
     this.loadChatHistory();
-    this.loadUserImage();   // Load image automatically
+    if (this.isLoggedIn && this.driverId) this.loadUserImage();
   }
 
   loadUserImage() {
@@ -293,53 +295,9 @@ export class HomepageComponent {
     this.router.navigate(['/my-publish-rides'], { queryParams: { driverId: this.driverId } })
   }
 
-  checkDriverEligibility(userId: number) {
-
-    console.log('Calling backend with userId:', userId);
-    console.log(`${environment.apiUrl}/eligible/${userId}`)
-
-    return this.http.get<any>(
-      `${environment.apiUrl}/eligible/${userId}`
-    );
-  }
-
   goToPublishRide() {
-
-    const idDriver = Number(localStorage.getItem('driverId'));
-
-    console.log('DriverId:', idDriver);
-
-    if (!idDriver || isNaN(idDriver)) {
-      alert('Please login again');
-      this.router.navigate(['/login']);
-      return;
-    }
-
-    this.loading=true
-    this.checkDriverEligibility(idDriver).subscribe({
-      next: (res) => {
-        console.log('Eligibility response:', res);
-
-        if (res.eligible === true) {
-          this.loading=false
-
-          this.router.navigate(['/publish-ride'], {
-            queryParams: { userId: idDriver }
-          });
-        } else {
-this.loading=false
-          // this.showErrorAndRedirect('Please register as a driver before publishing rides');
-          this.router.navigate(['/driver-registration']);
-        }
-      },
-      error: (err) => {
-        this.loading=false
-        console.error('Eligibility API error:', err);
-        this.showErrorAndRedirect('Unable to check eligibility. Please try again later.');
-      }
-    });
+    this.router.navigate(['/publish-ride']);
   }
-
 
   logout() {
     localStorage.clear();

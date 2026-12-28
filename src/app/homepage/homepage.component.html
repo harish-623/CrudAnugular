@@ -12,12 +12,9 @@
         <a class="button button--light" href="#ride-search">
           Find your ride <span aria-hidden="true">↘</span>
         </a>
-        <button *ngIf="isLoggedIn" type="button" class="button button--quiet" (click)="goToPublishRide()">
-          Offer a ride <span aria-hidden="true">↗</span>
-        </button>
-        <button *ngIf="!isLoggedIn" type="button" class="button button--quiet" (click)="goToLogin()">
-          Join the community <span aria-hidden="true">↗</span>
-        </button>
+        <a class="button button--quiet" routerLink="/publish-ride">
+          Publish a ride <span aria-hidden="true">↗</span>
+        </a>
       </div>
       <div class="hero-proof">
         <div class="hero-proof__avatars" aria-hidden="true">
@@ -153,6 +150,7 @@
         <span>{{ ride.rideDate || ride.date || date | date:'EEE, d MMM' }}</span>
         <span>{{ ride.rideTime || ride.time }}</span>
         <span>{{ ride.carType || 'Carpool' }}</span>
+        <span *ngIf="ride.passengerLimit != null">{{ ride.passengerLimit }} {{ ride.passengerLimit === 1 ? 'seat' : 'seats' }} available</span>
       </div>
       <div class="ride-result-card__driver">
         <img *ngIf="ride.driverDetails?.imageUrl" [src]="ride.driverDetails.imageUrl" alt="" />
@@ -165,10 +163,10 @@
         </div>
       </div>
       <div class="ride-result-card__price">
-        <strong>₹{{ ride.amount || ride.price || '—' }}</strong>
+        <strong>₹{{ ride.amount ?? ride.price ?? '—' }}</strong>
         <span>per seat</span>
       </div>
-      <button class="button button--primary ride-result-card__action" type="button" (click)="viewRideDetails(ride.rideId)">
+      <button class="button button--primary ride-result-card__action" type="button" (click)="viewRideDetails(ride.id ?? ride.rideId)">
         View ride <span aria-hidden="true">↗</span>
       </button>
     </article>

@@ -7,7 +7,7 @@
       <h1>My published rides</h1>
       <p class="workspace-page__description">Manage your trips and keep every passenger in the loop.</p>
     </div>
-    <span class="workspace-page__mark" aria-hidden="true">↗</span>
+    <a class="button button--primary" routerLink="/publish-ride">+ Publish ride</a>
   </div>
 
   <!-- Loading -->
@@ -21,7 +21,7 @@
     <span aria-hidden="true">↗</span>
     <h2>Your next ride starts here</h2>
     <p>{{ noResultsMessage }}</p>
-    <a class="button button--primary" routerLink="/home">Back to home <span aria-hidden="true">↗</span></a>
+    <a class="button button--primary" routerLink="/publish-ride">Publish your first ride <span aria-hidden="true">↗</span></a>
   </div>
 
   <!-- Ride List -->
@@ -39,7 +39,7 @@
             </h6>
 
             <span class="badge" [ngClass]="{
-                'bg-success': ride.status === 'BOOKED',
+                'bg-success': ride.status === 'ACTIVE' || ride.status === 'BOOKED',
                 'bg-secondary': ride.status === 'ONGOING',
                 'bg-danger': ride.status === 'CANCELLED'
               }">

@@ -74,17 +74,11 @@
     <form class="ride-search-form" (ngSubmit)="searchRides()">
       <div class="search-field">
         <label for="leaving-from">Leaving from</label>
-        <select id="leaving-from" class="form-select" [(ngModel)]="leavingFrom" name="leavingFrom" required>
-          <option value="" disabled>Select a city or pickup point</option>
-          <option *ngFor="let place of placesList" [value]="place">{{ place }}</option>
-        </select>
+        <app-place-picker inputId="leaving-from" placeholder="Enter city or pickup point" [(ngModel)]="leavingFrom" name="leavingFrom" required></app-place-picker>
       </div>
       <div class="search-field">
         <label for="going-to">Going to</label>
-        <select id="going-to" class="form-select" [(ngModel)]="goingTo" name="goingTo" required>
-          <option value="" disabled>Select your destination</option>
-          <option *ngFor="let place of placesList" [value]="place">{{ place }}</option>
-        </select>
+        <app-place-picker inputId="going-to" placeholder="Enter city or destination" [(ngModel)]="goingTo" name="goingTo" required></app-place-picker>
       </div>
       <div class="search-field search-field--date">
         <label for="ride-date">Travel date</label>
@@ -213,47 +207,6 @@
     <a class="button button--light" href="#ride-search">Start your journey <span aria-hidden="true">↗</span></a>
   </div>
 </section>
-
-<button class="sos-button" type="button" (click)="triggerSOS()" aria-label="Send an emergency SOS alert">
-  <span class="sos-button__icon" aria-hidden="true">!</span>
-  <span>SOS</span>
-</button>
-
-<div class="vyro-chat-root">
-  <section class="vyro-chat-panel" *ngIf="chatOpen" aria-label="Vyro Assist chat">
-    <header class="vyro-chat-header">
-      <div class="vyro-chat-header__identity">
-        <span class="vyro-chat-avatar" aria-hidden="true">V</span>
-        <div><strong>Vyro Assist</strong><span>Here for the journey</span></div>
-      </div>
-      <div class="vyro-chat-header__actions">
-        <button type="button" class="chat-icon-button" (click)="clearChatHistory()" aria-label="Clear chat history">↻</button>
-        <button type="button" class="chat-icon-button" (click)="closeChat()" aria-label="Close chat">×</button>
-      </div>
-    </header>
-    <div #floatingChatWindow class="vyro-chat-messages" aria-live="polite">
-      <div *ngFor="let message of chatMessages" class="chat-message" [ngClass]="message.role">
-        <div class="message-bubble">
-          <span class="message-meta">{{ message.role === 'user' ? 'You' : 'Vyro Assist' }}</span>
-          <p [innerHTML]="formatMessageText(message.text)"></p>
-        </div>
-      </div>
-      <div *ngIf="chatLoading" class="chat-thinking" role="status">Thinking<span>…</span></div>
-    </div>
-    <form class="vyro-chat-compose" (ngSubmit)="sendChat()">
-      <label class="visually-hidden" for="home-chat-prompt">Ask Vyro Assist a question</label>
-      <input id="home-chat-prompt" type="text" name="chatPrompt" [(ngModel)]="chatPrompt"
-        placeholder="Ask us anything…" [disabled]="chatLoading" />
-      <button type="submit" [disabled]="chatLoading || !chatPrompt.trim()" aria-label="Send message">↗</button>
-    </form>
-    <button class="chat-full-link" type="button" (click)="openSupportChat()">Open full support chat <span aria-hidden="true">↗</span></button>
-  </section>
-  <button class="vyro-chat-launcher" type="button" (click)="toggleChat()" [attr.aria-expanded]="chatOpen"
-    [attr.aria-label]="chatOpen ? 'Close Vyro Assist' : 'Open Vyro Assist'">
-    <span aria-hidden="true">{{ chatOpen ? '×' : '✳' }}</span>
-    <span>{{ chatOpen ? 'Close' : 'Ask Vyro' }}</span>
-  </button>
-</div>
 
 <div *ngIf="showToast" class="home-toast" [ngClass]="'home-toast--' + toastType" role="status">
   <span>{{ toastMessage }}</span>

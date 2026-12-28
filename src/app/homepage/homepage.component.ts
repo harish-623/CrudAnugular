@@ -1,9 +1,7 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import { ChatMessage, ChatService } from '../chat.service';
 
 @Component({
   selector: 'app-homepage',
@@ -11,7 +9,6 @@ import { ChatMessage, ChatService } from '../chat.service';
   styleUrls: ['./homepage.component.css']
 })
 export class HomepageComponent {
-  @ViewChild('floatingChatWindow') floatingChatWindow?: ElementRef<HTMLDivElement>;
 
 
 
@@ -28,157 +25,23 @@ export class HomepageComponent {
   toastType: 'success' | 'error' = 'success';
   username = ''
   driverId = ''
-  email = ''
 
   searchResults: any[] = []; // To store results from backend
-  fromSuggestions: any[] = [];
-  toSuggestions: any[] = [];
 
-  recentFromSearches: string[] = [];
-  recentToSearches: string[] = [];
   loading: boolean = true;
   imageUrl: string = '';
   isLoggedIn = false;
   today!: string;
-  placesList: string[] = [
-    'Hyderabad',
-    'Bangalore',
-    'Gachibowli,Hyderabad',
-    'Secunderabad,Hyderabad',
-    'KukataPally,Hyderabad',
-    'HitechCity,Hyderabad',
-    'Shamshabad,Hyderabad',
-    'Aramghar,Hyderabad',
-    'Bellary Chowrastha,Kurnool',
-    'Kurnool Bus stand, Kurnool',
-    'MGBS,Hyderabad',
-    'C-Camp ,Kurnool',
-    'Manikonda, Hyderabad',
-    'Marathalli, Bangalore',
-    'Whitefield, Bangalore',
-    'Electronic City, Bangalore',
-    'Indiranagar, Bangalore',
-    'Koramangala, Bangalore',
-    'MG Road, Bangalore',
-    'Hebbal, Bangalore',
-    'Rajajinagar, Bangalore',
-    'Yellahanka, Bangalore',
-    'Anathapuram,Andhrapradesh',
-    'Rayachoti,Andhrapradesh',
-    'Kadapa,Andhrapradesh'
 
-  ];
-
-  searchSubject = new Subject<{ query: string; type: 'from' | 'to' }>();
-
-  // Chat widget state
-  chatOpen: boolean = false;
-  chatPrompt: string = '';
-  chatLoading: boolean = false;
-  defaultChatMessages: ChatMessage[] = [
-    { role: 'assistant', text: 'Hi, I\'m Vyro Assist - ask me about rides, safety, or your bookings.' }
-  ];
-  chatMessages: ChatMessage[] = [...this.defaultChatMessages];
-
-  constructor(private http: HttpClient, private router: Router, private chatService: ChatService) {
-  }
-
-  toggleChat() {
-    this.chatOpen = !this.chatOpen;
-    if (this.chatOpen) {
-      this.scrollFloatingChatToLatestMessage();
-    }
-  }
-
-  openChat() {
-    this.chatOpen = true;
-    this.scrollFloatingChatToLatestMessage();
-  }
-
-  closeChat() {
-    this.chatOpen = false;
-  }
-
-  sendChat() {
-    const trimmed = this.chatPrompt.trim();
-    if (!trimmed) return;
-
-    const userMessage: ChatMessage = { role: 'user', text: trimmed };
-    this.chatMessages.push(userMessage);
-    this.chatService.addLocalMessage(userMessage);
-    this.scrollFloatingChatToLatestMessage();
-
-    this.chatPrompt = '';
-    this.chatLoading = true;
-
-    this.chatService.sendPrompt(trimmed).subscribe({
-      next: (res) => {
-        const text = res?.ai_response || 'No response from assistant.';
-        const assistantMessage: ChatMessage = { role: 'assistant', text };
-        this.chatMessages.push(assistantMessage);
-        this.chatService.addLocalMessage(assistantMessage);
-        this.scrollFloatingChatToLatestMessage();
-        this.chatLoading = false;
-      },
-      error: (err) => {
-        console.error('Chat API error:', err);
-        const assistantMessage: ChatMessage = {
-          role: 'assistant',
-          text: err?.status === 500
-            ? 'The AI ride assistant had a server error. Please check the Python chat service and try again.'
-            : 'Unable to reach the chat service. Please try again later.'
-        };
-        this.chatMessages.push(assistantMessage);
-        this.chatService.addLocalMessage(assistantMessage);
-        this.scrollFloatingChatToLatestMessage();
-        this.chatLoading = false;
-      }
-    });
-  }
-
-  loadChatHistory() {
-    const savedMessages = this.chatService.loadLocalHistory();
-    this.chatMessages = savedMessages.length ? savedMessages : [...this.defaultChatMessages];
-    this.scrollFloatingChatToLatestMessage();
-  }
-
-  clearChatHistory() {
-    this.chatService.clearLocalHistory();
-    this.chatMessages = [...this.defaultChatMessages];
-    this.scrollFloatingChatToLatestMessage();
-  }
-
-  formatMessageText(text: string): string {
-    return this.chatService.formatMessageText(text);
-  }
-
-  private scrollFloatingChatToLatestMessage(): void {
-    setTimeout(() => {
-      const chatWindow = this.floatingChatWindow?.nativeElement;
-
-      if (chatWindow) {
-        chatWindow.scrollTop = chatWindow.scrollHeight;
-      }
-    });
-  }
-
-  openSupportChat() {
-    this.router.navigate(['/support-chat']);
-    this.closeChat();
-  }
-
-
-
+  constructor(private http: HttpClient, private router: Router) {}
 
   ngOnInit() {
     const now = new Date();
     this.today = now.toISOString().split('T')[0];
     this.username = localStorage.getItem('username') || '';
     this.driverId = localStorage.getItem('driverId') || '';
-    this.email = localStorage.getItem('emergencyEmail') || '';
     this.isLoggedIn = !!localStorage.getItem('token');
     this.loading = false;
-    this.loadChatHistory();
     if (this.isLoggedIn && this.driverId) this.loadUserImage();
   }
 
@@ -231,37 +94,39 @@ export class HomepageComponent {
       this.showErrorAndRedirect('Please login to search and book rides.');
       return;
     }
+    if (!this.leavingFrom.trim() || !this.goingTo.trim() || !this.date) {
+      this.showErrorAndRedirect('Enter both locations and a travel date.');
+      return;
+    }
     this.loading = true;
     this.noResultsMessage = '';
     const payload = {
-      leavingFrom: this.leavingFrom,
-      goingTo: this.goingTo,
+      leavingFrom: this.leavingFrom.trim(),
+      goingTo: this.goingTo.trim(),
       date: this.date,
       passengers: this.passengers
     };
-    console.log(payload)
+
     const apiUrl = `${environment.apiUrl}/search`
-    console.log(apiUrl)
 
     this.http.post<any[]>(apiUrl, payload)
       .subscribe(
         (results) => {
 
-          console.log('Raw API response:', results);
 
           if (Array.isArray(results) && results.length > 0) {
             this.searchResults = results;
             this.noResultsMessage = '';
-            console.log('✅ Search Results:', results);
+
           } else {
             this.searchResults = [];
             this.noResultsMessage = 'No rides found';
-            console.log('⚠️ No rides found');
+
           }
           this.loading = false;
         },
         (error) => {
-          console.error('Error fetching search results:', error);
+          console.error('Ride search failed:', error.status);
           this.searchResults = [];
           this.noResultsMessage = 'We could not load rides right now. Please try again in a moment.';
           this.loading = false;
@@ -309,91 +174,6 @@ export class HomepageComponent {
 
   goToLogin() {
     this.router.navigate(['/login']);
-  }
-
-
-  triggerSOS() {
-
-    console.log(this.email);
-    const username = localStorage.getItem('username')
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const payload = {
-            email: this.email,
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            username: username
-          };
-          console.log(payload)
-
-          const apiUrl = `${environment.apiUrl}/alert`
-
-
-          this.http.post(apiUrl, payload, { responseType: 'text' },)
-            .subscribe({
-              next: (res) => {
-                console.log("Backend:", res);
-                alert(res); // shows exactly what backend sends
-                this.loading = false;
-              },
-              error: (err) => {
-                console.error(err);
-                this.loading = false;
-                this.showErrorAndRedirect('❌ Failed to send SOS alert. Please try again.');
-              }
-            });
-
-        },
-        (error) => {
-          this.showErrorAndRedirect('⚠️ Unable to get your location. Please enable GPS.');
-          this.loading = false;
-        }
-      );
-    } else {
-      this.showErrorAndRedirect('Geolocation not supported by your browser.');
-      // this.showErrorAndRedirect('Please login to search and book rides.');
-    }
-
-  }
-
-
-
-  searchPlaces(query: string, type: 'from' | 'to') {
-    if (query.length < 2) return;
-
-    // nt(query)}`;
-    // const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}
-    // &addressdetails=1&limit=5&countrycodes=in&accept-language=en`;
-
-
-    // this.http.get<any[]>(url).subscribe((data) => {
-    //   if (type === 'from') this.fromSuggestions = data;
-    //   else this.toSuggestions = data;
-    // });
-    // this.http.get<any[]>(url).subscribe((data) => {
-    // const formattedData = data.map(place => {
-    //   const { city, town, village, state } = place.address;
-    //   const formattedName = `${city || town || village || place.display_name}, ${state ?? ''}`;
-    //   return { ...place, formattedName };
-    // });
-    const formattedData = this.placesList.filter(place =>
-      place.toLowerCase().includes(query.toLowerCase())
-    );
-
-    if (type === 'from') this.fromSuggestions = formattedData;
-    else this.toSuggestions = formattedData;
-  }
-
-
-  selectPlace(place: string, type: 'from' | 'to') {
-    if (type === 'from') {
-      this.leavingFrom = place;
-      this.fromSuggestions = [];
-    } else {
-      this.goingTo = place;
-      this.toSuggestions = [];
-    }
   }
 
 

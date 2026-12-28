@@ -1,3 +1,4 @@
+import { PlacePickerComponent } from '../place-picker.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +14,7 @@ describe('HomepageComponent', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule, HttpClientTestingModule, FormsModule],
+      imports: [PlacePickerComponent, RouterTestingModule, HttpClientTestingModule, FormsModule],
       declarations: [HomepageComponent, RevealDirective]
     });
     requests = TestBed.inject(HttpTestingController);
@@ -37,5 +38,37 @@ describe('HomepageComponent', () => {
     expect(fixture.componentInstance.isLoggedIn).toBeTrue();
     requests.expectOne(environment.apiUrl + '/user/7/profile-image-base64').flush('');
     expect(fixture.nativeElement.querySelector('a[href="/publish-ride"]')).not.toBeNull();
+  });
+
+  it('searches the configured map service only after an explicit action and selects the result', () => {
+    localStorage.setItem('token', 'test-token');
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#leaving-from') as HTMLInputElement;
+    input.value = 'Gachibowli';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    requests.expectNone(req => req.url.endsWith('/places/search'));
+    const button = fixture.nativeElement.querySelector('app-place-picker .place-search') as HTMLButtonElement;
+    button.click();
+    const req = requests.expectOne(r => r.url === environment.apiUrl + '/places/search' && r.params.get('q') === 'Gachibowli');
+    req.flush([{ value: 'Gachibowli, Hyderabad', label: 'Gachibowli, Hyderabad, Telangana, India' }]);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.place-results li button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.leavingFrom).toBe('Gachibowli, Hyderabad');
+  });
+
+  it('keeps manual entry when the geocoder is unavailable', () => {
+    localStorage.setItem('token', 'test-token');
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#going-to') as HTMLInputElement;
+    input.value = 'Bengaluru';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    requests.expectOne(r => r.url.endsWith('/places/search')).flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Map search is unavailable');
+    expect(fixture.componentInstance.goingTo).toBe('Bengaluru');
   });
 });

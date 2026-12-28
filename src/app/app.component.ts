@@ -20,6 +20,9 @@ export class AppComponent implements OnInit, OnDestroy {
 
   showProfile = false;
   isLoggedIn = false;
+  get isAdmin(): boolean {
+    return this.isLoggedIn && localStorage.getItem('role') === 'ADMIN';
+  }
   id = '';
   driverId = '';
 

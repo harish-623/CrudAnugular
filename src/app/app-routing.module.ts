@@ -32,6 +32,7 @@ const routes: Routes = [
   {path: 'register',component:RegisterComponent},
   {path:'profile',component:ProfileComponent},
   {path: 'publish-ride', component: PublishRideComponent },
+  {path: 'admin/driver-verification', loadComponent: () => import('./admin-driver-verification/admin-driver-verification.component').then(m => m.AdminDriverVerificationComponent)},
   {path:'my-rides',component:MyRidesComponent},
   {path:'my-publish-rides',component:DriverPublishRidesComponent},
   {path:'view-details/:rideId',component:ViewRideDetailsComponent},

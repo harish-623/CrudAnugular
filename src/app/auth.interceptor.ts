@@ -15,7 +15,7 @@ import { environment } from 'src/environments/environment';
 const PUBLIC_AUTH_ENDPOINTS = new Set([
   '/login', '/register', '/send', '/forgetSend', '/verify', '/reset-password'
 ]);
-const SESSION_KEYS = ['token', 'id', 'driverId', 'emergencyEmail', 'username', 'userToken'];
+const SESSION_KEYS = ['token', 'id', 'driverId', 'emergencyEmail', 'username', 'userToken', 'role'];
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {

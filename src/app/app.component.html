@@ -23,9 +23,10 @@
           (click)="closeNavigation()">Home</a>
         <a routerLink="/about" routerLinkActive="is-active" (click)="closeNavigation()">About</a>
         <a routerLink="/help-center" routerLinkActive="is-active" (click)="closeNavigation()">Help</a>
-        <a *ngIf="isLoggedIn" routerLink="/my-publish-rides" routerLinkActive="is-active"
+        <a *ngIf="isAdmin" routerLink="/admin/driver-verification" routerLinkActive="is-active" (click)="closeNavigation()">Driver verification</a>
+        <a *ngIf="isLoggedIn && !isAdmin" routerLink="/my-publish-rides" routerLinkActive="is-active"
           (click)="closeNavigation()">My published rides</a>
-        <a *ngIf="isLoggedIn" routerLink="/approve-request" routerLinkActive="is-active"
+        <a *ngIf="isLoggedIn && !isAdmin" routerLink="/approve-request" routerLinkActive="is-active"
           (click)="closeNavigation()">Requests</a>
       </div>
 

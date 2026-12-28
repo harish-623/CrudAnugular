@@ -51,19 +51,20 @@ export class LoginComponent implements OnInit {
      
 
       this.authService.login(email, password).subscribe(
-        (response: { success: boolean; username: string; token: string; id: string; email: string; eemergencyEmail: string }) => {
+        (response: { success: boolean; username: string; token: string; id: string; email: string; eemergencyEmail: string; role?: string }) => {
           if (response.success) {
 
             // alert('Login Successful');
             localStorage.setItem('id', response.id);
             localStorage.setItem('driverId', response.id)
             localStorage.setItem('token', response.token);
+            localStorage.setItem('role', response.role || 'USER');
             localStorage.setItem('emergencyEmail', response.eemergencyEmail)
             this.authService.setLoggedIn(true);
 
 
             const returnTo = this.route.snapshot.queryParamMap.get('returnTo');
-            this.router.navigate([returnTo === '/publish-ride' ? '/publish-ride' : '/home']);
+            this.router.navigate([response.role === 'ADMIN' ? '/admin/driver-verification' : returnTo === '/publish-ride' ? '/publish-ride' : '/home']);
             // this.showSuccessMessage();
           } else {
             this.loginError = 'Login failed. Please check your credentials.';

@@ -18,6 +18,8 @@ export class DriverRegistrationComponent {
   message = '';
   registrationFailed = false;
   submitted = false;
+  document?: File;
+  documentError = '';
 
   driverForm = this.fb.group({
     dlNumber: ['', [Validators.required, Validators.maxLength(40)]]
@@ -34,8 +36,22 @@ export class DriverRegistrationComponent {
       this.router.navigate(['/login']);
     }
   }
+  chooseDocument(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    this.document = undefined;
+    this.documentError = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024 || !file.size) {
+      this.documentError = 'Choose a JPEG or PNG image no larger than 5 MB.';
+      input.value = '';
+      return;
+    }
+    this.document = file;
+  }
+
   submit(): void {
-    if (this.driverForm.invalid || this.loading || this.submitted) {
+    if (this.driverForm.invalid || !this.document || this.loading || this.submitted) {
       return;
     }
 
@@ -56,17 +72,21 @@ export class DriverRegistrationComponent {
     this.loading = true;
     this.registrationFailed = false;
 
-    const payload = { userId, dlNumber };
+    const payload = new FormData();
+    payload.append('dlNumber', dlNumber);
+    payload.append('document', this.document);
 
     this.registerDriver(payload).subscribe({
       next: () => {
         this.message = 'Licence submitted. Ride publishing will be available after approval. You can check your verification status from Publish ride.';
         this.loading = false;
         this.submitted = true;
+        this.document = undefined;
+        this.driverForm.reset();
         this.success.emit();
       },
-      error: () => {
-        this.message = 'Registration failed. Try again.';
+      error: err => {
+        this.message = typeof err.error?.message === 'string' ? err.error.message : err.status === 413 ? 'Image is too large.' : 'Registration failed. Try again.';
         this.registrationFailed = true;
         this.loading = false;
       }
@@ -78,7 +98,7 @@ export class DriverRegistrationComponent {
     this.router.navigate(['/publish-ride']);
   }
 
-  private registerDriver(payload: { userId: number; dlNumber: string }) {
+  private registerDriver(payload: FormData) {
     return this.http.post(
       `${environment.apiUrl}/driverprofile/register`,
       payload

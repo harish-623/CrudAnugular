@@ -29,7 +29,7 @@
         <p class="section-kicker">Driver onboarding</p>
         <h2>Verify your licence</h2>
         <p class="driver-registration-description">
-          Enter your driving licence number to submit your driver profile for verification.
+          Enter your driving licence number and upload a clear photo for administrator review.
         </p>
 
         <form [formGroup]="driverForm" (ngSubmit)="submit()" class="driver-registration-form">
@@ -43,13 +43,20 @@
               class="driver-registration-error" role="alert">Your licence number is required.</span>
           </div>
 
+          <div class="form-group" *ngIf="!submitted">
+            <label class="form-label" for="licence-image">Driving licence photo</label>
+            <input id="licence-image" type="file" class="form-control" accept="image/jpeg,image/png"
+              (change)="chooseDocument($event)" [disabled]="loading" />
+            <span class="driver-registration-hint">JPEG or PNG, maximum 5 MB and 12 megapixels. Make sure the licence details are legible. Only authorized administrators can review it.</span>
+            <span *ngIf="documentError" class="driver-registration-error" role="alert">{{ documentError }}</span>
+          </div>
           <div *ngIf="message" class="alert" [ngClass]="registrationFailed ? 'alert-danger' : 'alert-success'"
             [attr.role]="registrationFailed ? 'alert' : 'status'">
             {{ message }}
           </div>
 
           <button *ngIf="!submitted" type="submit" class="button button--primary driver-registration-submit"
-            [disabled]="driverForm.invalid || loading">
+            [disabled]="driverForm.invalid || !document || loading">
             <span>{{ loading ? 'Submitting for review…' : 'Submit for verification' }}</span>
             <span *ngIf="!loading" aria-hidden="true">↗</span>
           </button>

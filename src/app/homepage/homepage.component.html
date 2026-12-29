@@ -74,11 +74,11 @@
     <form class="ride-search-form" (ngSubmit)="searchRides()">
       <div class="search-field">
         <label for="leaving-from">Leaving from</label>
-        <app-place-picker inputId="leaving-from" placeholder="Enter city or pickup point" [(ngModel)]="leavingFrom" name="leavingFrom" required></app-place-picker>
+        <app-place-picker inputId="leaving-from" placeholder="Enter city or pickup point" [(ngModel)]="leavingFrom" (coordinatesChange)="fromCoordinates = $event" name="leavingFrom" required></app-place-picker>
       </div>
       <div class="search-field">
         <label for="going-to">Going to</label>
-        <app-place-picker inputId="going-to" placeholder="Enter city or destination" [(ngModel)]="goingTo" name="goingTo" required></app-place-picker>
+        <app-place-picker inputId="going-to" placeholder="Enter city or destination" [(ngModel)]="goingTo" (coordinatesChange)="toCoordinates = $event" name="goingTo" required></app-place-picker>
       </div>
       <div class="search-field search-field--date">
         <label for="ride-date">Travel date</label>
@@ -97,6 +97,10 @@
         <span>{{ loading ? 'Finding rides…' : 'Search rides' }}</span>
         <span aria-hidden="true">↗</span>
       </button>
+    <div class="smart-route-option">
+        <label><input type="checkbox" [(ngModel)]="flexibleRoute" name="flexibleRoute" [disabled]="!fromCoordinates || !toCoordinates"> Include nearby routes</label>
+        <p>{{ fromCoordinates && toCoordinates ? 'Approximate directed corridor matching. Confirm the actual pickup and drop-off with the driver.' : 'Select both locations from map suggestions to enable nearby route matching.' }}</p>
+      </div>
     </form>
 
     <details class="ride-filters">
@@ -158,6 +162,7 @@
 
   <div class="ride-results" *ngIf="!loading && searchResults.length">
     <article class="ride-result-card" *ngFor="let ride of searchResults">
+      <div class="route-match-notice" *ngIf="ride.routeMatch === 'NEAR_ROUTE'"><strong>Nearby route match</strong><span>Approx. {{ ride.pickupOffsetKm }} km pickup / {{ ride.destinationOffsetKm }} km drop-off from the straight-line corridor. Confirm actual stops and fare before travelling.</span></div>
       <div class="ride-result-card__route">
         <span class="ride-result-card__label">YOUR ROUTE</span>
         <div class="route-line">

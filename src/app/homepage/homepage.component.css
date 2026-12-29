@@ -19,3 +19,8 @@
 .search-driver-rating, .search-driver-new { display: block; font-size: 11px; color: #526a5e; margin-top: 4px; }
 .search-driver-rating span { color: #b58b26; }
 @media (max-width: 520px) { .ride-filter-fields { grid-template-columns: repeat(2, minmax(0,1fr)); } .ride-filter-actions { justify-content: space-between; } .filter-apply { padding-inline: 13px; } }
+
+.smart-route-option { grid-column: 1 / -1; color: #245448; padding: .65rem .85rem; border-radius: .75rem; background: #edf5f0; }
+.smart-route-option label { display: flex; gap: .5rem; align-items: center; font-weight: 650; }
+.smart-route-option p { font: inherit; font-size: .86rem; margin: .3rem 0 0; color: #526861; }
+.route-match-notice { grid-column: 1 / -1; display: grid; gap: .2rem; padding: .75rem 1rem; margin: 0 0 .65rem; border-radius: .65rem; background: #e3f2e9; color: #245448; font-size: .86rem; }

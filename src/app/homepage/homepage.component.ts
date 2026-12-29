@@ -1,3 +1,4 @@
+import { PlaceCoordinates, routeCoordinates } from '../place-picker.component';
 import { Component } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -15,6 +16,9 @@ export class HomepageComponent {
 
 
 
+  fromCoordinates: PlaceCoordinates | null = null;
+  toCoordinates: PlaceCoordinates | null = null;
+  flexibleRoute = true;
   leavingFrom: string = '';
   goingTo: string = '';
   date: string = '';
@@ -127,6 +131,8 @@ export class HomepageComponent {
     this.loading = true;
     this.noResultsMessage = '';
     const payload = {
+      ...routeCoordinates(this.fromCoordinates, this.toCoordinates),
+      ...(this.fromCoordinates && this.toCoordinates && this.flexibleRoute ? { flexibleRoute: true } : {}),
       leavingFrom: this.leavingFrom.trim(),
       goingTo: this.goingTo.trim(),
       date: this.date,

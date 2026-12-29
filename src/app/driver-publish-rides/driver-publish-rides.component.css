@@ -240,3 +240,45 @@
 }
 
 
+
+/* Branded cancellation confirmation replaces the browser's generic confirm(). */
+.cancel-ride-dialog {
+  border: 1px solid #dce7df;
+  border-radius: 18px;
+  padding: 0;
+  margin: auto;
+  width: min(460px, calc(100vw - 32px));
+  max-width: 100%;
+  max-height: calc(100dvh - 32px);
+  background: #fff;
+  color: #183b30;
+  box-shadow: 0 24px 80px rgba(15, 42, 34, .25);
+  overflow: auto;
+}
+.cancel-ride-dialog::backdrop { background: rgba(16, 35, 29, .52); }
+.cancel-dialog-content { padding: clamp(20px, 5vw, 30px); }
+.cancel-dialog-icon {
+  background: #fbe7e7; color: #ad3e3e; width: 48px; height: 48px; display: grid;
+  place-items: center; border-radius: 14px; font-size: 24px; font-weight: 750; margin-bottom: 18px;
+}
+.cancel-dialog-content h2 { font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin: 0 0 10px; }
+.cancel-dialog-content p { color: #53665d; line-height: 1.65; margin: 0 0 18px; font-size: .95rem; }
+.cancel-dialog-route {
+  border: 1px solid #dce7df; border-radius: 10px; background: #f3f7f4; padding: 14px;
+  display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere;
+}
+.cancel-dialog-route strong { font-size: 1rem; color: #173b31; }
+.cancel-dialog-route span { color: #53665d; font-size: .82rem; }
+.cancel-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+.cancel-dialog-actions button {
+  cursor: pointer; border-radius: 9px; padding: 11px 18px; min-height: 44px; font-weight: 650; font-size: .92rem;
+}
+.cancel-dialog-keep { background: #fff; color: #176857; border: 1px solid #b8cbbf; }
+.cancel-dialog-keep:hover { background: #eef5f1; }
+.cancel-dialog-confirm { background: #a83f3f; border: 1px solid #a83f3f; color: #fff; }
+.cancel-dialog-confirm:hover { background: #8c2f2f; }
+.cancel-dialog-actions button:focus-visible { outline: 2px solid #176857; outline-offset: 3px; }
+.cancel-dialog-actions button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 420px) {
+  .cancel-dialog-actions button { flex: 1 1 120px; }
+}

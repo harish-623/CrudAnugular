@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
@@ -20,8 +20,15 @@ export class DriverPublishRidesComponent implements OnDestroy {
   driverId!: number;
 
   rideCount: number = 0;
+  @ViewChild('cancelDialog') cancelDialog?: ElementRef<HTMLDialogElement>;
+  pendingCancellation: { rideId: number; fromLocation?: string; toLocation?: string; rideDate?: string; rideTime?: string } | null = null;
   private readonly destroy$ = new Subject<void>();
-  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+
+  ngOnDestroy(): void {
+    this.closeCancellation();
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
 
   constructor(private route: ActivatedRoute, private http: HttpClient, private router: Router,
     private toast: BookingToastService) {}
@@ -77,7 +84,37 @@ export class DriverPublishRidesComponent implements OnDestroy {
   }
 
   cancelRide(rideId: number): void {
-    if (this.loading || !confirm('Cancel this published ride? Associated bookings will also be cancelled.')) return;
+    if (this.loading || this.pendingCancellation || !this.cancelDialog) return;
+    const ride = this.rides.find(item => item.rideId === rideId && item.status === 'ACTIVE');
+    if (!ride) return;
+    this.pendingCancellation = ride;
+    // An in-page HTML dialog uses our own design, traps keyboard focus and
+    // appears above the fixed header and floating support controls.
+    this.cancelDialog.nativeElement.showModal();
+  }
+
+  closeCancellation(): void {
+    this.pendingCancellation = null;
+    if (this.cancelDialog?.nativeElement.open) this.cancelDialog.nativeElement.close();
+  }
+
+  cancelWithEscape(event: Event): void {
+    event.preventDefault();
+    this.closeCancellation();
+  }
+
+  onDialogClosed(): void {
+    if (!this.cancelDialog?.nativeElement.open) this.pendingCancellation = null;
+  }
+
+  confirmCancellation(): void {
+    const rideId = this.pendingCancellation?.rideId;
+    if (!rideId || this.loading || !this.cancelDialog?.nativeElement.open) return;
+    this.closeCancellation();
+    if (!this.rides.some(ride => ride.rideId === rideId && ride.status === 'ACTIVE')) {
+      this.toast.show('error', 'Unable to cancel ride', 'This ride is no longer scheduled. Refresh to see its latest status.');
+      return;
+    }
     this.loading = true;
     this.http.put(`${environment.apiUrl}/cancel/${rideId}/driver/${this.driverId}`, {}, { responseType: 'text' })
       .pipe(takeUntil(this.destroy$)).subscribe({

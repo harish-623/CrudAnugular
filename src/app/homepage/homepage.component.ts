@@ -19,6 +19,23 @@ export class HomepageComponent {
   goingTo: string = '';
   date: string = '';
   passengers: number = 1;
+  maxFare: number | null = null;
+  earliestDeparture = '';
+  latestDeparture = '';
+  vehicle = '';
+  minDriverRating: number | null = null;
+  get hasFilters(): boolean {
+    return this.maxFare !== null || !!this.earliestDeparture || !!this.latestDeparture ||
+      !!this.vehicle.trim() || this.minDriverRating !== null;
+  }
+
+  resetFilters(): void {
+    this.maxFare = null;
+    this.earliestDeparture = '';
+    this.latestDeparture = '';
+    this.vehicle = '';
+    this.minDriverRating = null;
+  }
   noResultsMessage: string = '';
   showToast = false;
   toastMessage = '';
@@ -102,13 +119,23 @@ export class HomepageComponent {
       this.showErrorAndRedirect('Enter both locations and a travel date.');
       return;
     }
+    if ((this.maxFare !== null && (!Number.isFinite(this.maxFare) || this.maxFare < 0 || this.maxFare > 1000000)) ||
+        (this.earliestDeparture && this.latestDeparture && this.earliestDeparture > this.latestDeparture)) {
+      this.showErrorAndRedirect('Enter a valid maximum fare and same-day departure window.');
+      return;
+    }
     this.loading = true;
     this.noResultsMessage = '';
     const payload = {
       leavingFrom: this.leavingFrom.trim(),
       goingTo: this.goingTo.trim(),
       date: this.date,
-      passengers: this.passengers
+      passengers: this.passengers,
+      ...(this.maxFare !== null ? { maxFare: this.maxFare } : {}),
+      ...(this.earliestDeparture ? { earliestDeparture: this.earliestDeparture } : {}),
+      ...(this.latestDeparture ? { latestDeparture: this.latestDeparture } : {}),
+      ...(this.vehicle.trim() ? { vehicle: this.vehicle.trim() } : {}),
+      ...(this.minDriverRating !== null ? { minDriverRating: this.minDriverRating } : {})
     };
 
     const apiUrl = `${environment.apiUrl}/search`
@@ -124,7 +151,7 @@ export class HomepageComponent {
 
           } else {
             this.searchResults = [];
-            this.noResultsMessage = 'No rides found';
+            this.noResultsMessage = this.hasFilters ? 'No rides match these filters. Try clearing a filter or choosing a different date.' : 'No rides found';
 
           }
           this.loading = false;

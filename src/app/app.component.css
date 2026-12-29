@@ -240,3 +240,19 @@
   .account-trigger { width: 100%; padding: 6px 10px 6px 6px; }
   .account-trigger .nav-chevron { margin-left: auto; }
 }
+/* The bell remains reachable when the main navigation collapses. */
+.site-header--signed-in .site-header__inner > app-notification-center { order: 2; margin-left: 10px; }
+.site-header--signed-in .site-nav { order: 1; }
+.site-header--traveler .site-header__inner { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 16px; }
+.site-header--traveler .site-nav { grid-column: 2; grid-row: 1; }
+.site-header--traveler .site-header__inner > app-notification-center { grid-column: 3; grid-row: 1; margin-left: 0; }
+@media (max-width: 900px) {
+  .site-header--traveler .site-header__inner { gap: 10px; }
+  .site-header--traveler .site-header__inner > app-notification-center { margin-left: auto; }
+  .site-header--traveler .site-menu-toggle { order: 3; }
+}
+@media (max-width: 760px) {
+  .site-header--signed-in:not(.site-header--traveler) .site-header__inner { gap: 10px; }
+  .site-header--signed-in:not(.site-header--traveler) .site-header__inner > app-notification-center { margin-left: auto; }
+  .site-header--signed-in .site-menu-toggle { order: 3; }
+}

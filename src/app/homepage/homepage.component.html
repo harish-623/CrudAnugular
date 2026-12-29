@@ -99,6 +99,38 @@
       </button>
     </form>
 
+    <details class="ride-filters">
+      <summary>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6m6 4v6"/></svg>
+        Ride filters <span *ngIf="hasFilters" class="filters-active">Filters selected</span>
+      </summary>
+      <div class="ride-filter-fields">
+        <label for="filter-price">Max fare per seat (₹)
+          <input id="filter-price" type="number" min="0" max="1000000" step="1" placeholder="Any price" [(ngModel)]="maxFare">
+        </label>
+        <label for="filter-start">Depart after
+          <input id="filter-start" type="time" [(ngModel)]="earliestDeparture">
+        </label>
+        <label for="filter-end">Depart before
+          <input id="filter-end" type="time" [(ngModel)]="latestDeparture">
+        </label>
+        <label for="filter-vehicle">Vehicle
+          <input id="filter-vehicle" type="text" placeholder="Any (e.g. SUV)" maxlength="80" [(ngModel)]="vehicle">
+        </label>
+        <label for="filter-rating">Driver rating
+          <select id="filter-rating" [(ngModel)]="minDriverRating">
+            <option [ngValue]="null">Any rating</option>
+            <option [ngValue]="3">3 stars and above</option>
+            <option [ngValue]="4">4 stars and above</option>
+            <option [ngValue]="4.5">4.5 stars and above</option>
+          </select>
+        </label>
+      </div>
+      <div class="ride-filter-actions">
+        <button type="button" class="filter-reset" (click)="resetFilters()" [disabled]="!hasFilters || loading">Clear filters</button>
+        <button type="button" class="button button--primary filter-apply" (click)="searchRides()" [disabled]="!leavingFrom || !goingTo || !date || loading">Apply &amp; search</button>
+      </div>
+    </details>
     <p class="search-card__privacy"><span aria-hidden="true">✳</span> Clear plans, verified profiles, and a little more room to breathe.</p>
   </div>
 </section>
@@ -154,6 +186,8 @@
         <div>
           <span class="ride-result-card__label">YOUR DRIVER</span>
           <strong>{{ ride.driverDetails?.driverName || ride.riderName?.fullname || 'Community driver' }}</strong>
+          <span class="search-driver-rating" *ngIf="ride.driverRating != null"><span aria-hidden="true">★</span> {{ ride.driverRating | number:'1.1-1' }} · {{ ride.driverReviewCount }} verified reviews</span>
+          <span class="search-driver-new" *ngIf="ride.driverRating === null">No verified reviews yet</span>
         </div>
       </div>
       <div class="ride-result-card__price">

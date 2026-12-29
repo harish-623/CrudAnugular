@@ -1,3 +1,4 @@
+import { NotificationCenterComponent } from './notification-center.component';
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
@@ -81,6 +82,7 @@ import { FloatingSupportComponent } from './floating-support.component';
     FormsModule,
     ReactiveFormsModule,
     FloatingSupportComponent,
+    NotificationCenterComponent,
     DriverRatingsComponent,
     BookingToastComponent,
     PlacePickerComponent,

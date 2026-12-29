@@ -1,4 +1,4 @@
-<header class="site-header" [class.site-header--traveler]="isLoggedIn && !isAdmin">
+<header class="site-header" [class.site-header--signed-in]="isLoggedIn" [class.site-header--traveler]="isLoggedIn && !isAdmin">
   <div class="site-header__inner">
     <a class="brand" [routerLink]="isAdmin ? '/admin/driver-verification' : '/home'" aria-label="VyroPool home" (click)="closeNavigation()">
       <span class="brand__mark" aria-hidden="true">
@@ -10,6 +10,8 @@
       </span>
       <span class="brand__wordmark">Vyro<span>Pool</span></span>
     </a>
+
+    <app-notification-center *ngIf="isLoggedIn" (opened)="closeNavigation()"></app-notification-center>
 
     <button id="site-menu-toggle" class="site-menu-toggle" type="button" (click)="toggleNavigation()"
       [attr.aria-expanded]="navigationOpen" aria-controls="primary-navigation"

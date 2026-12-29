@@ -72,6 +72,22 @@ describe('HomepageComponent', () => {
     expect(fixture.componentInstance.goingTo).toBe('Bengaluru');
   });
 
+  it('sends optional fare, departure, rating and vehicle filters with the seat count', () => {
+    localStorage.setItem('token', 'test-token');
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    app.leavingFrom = 'Hyderabad'; app.goingTo = 'Bengaluru'; app.date = '2027-01-03'; app.passengers = 3;
+    app.maxFare = 800; app.earliestDeparture = '08:00'; app.latestDeparture = '12:00';
+    app.minDriverRating = 4.5; app.vehicle = 'Sedan';
+    app.searchRides();
+    const request = requests.expectOne(environment.apiUrl + '/search');
+    expect(request.request.body).toEqual({leavingFrom: 'Hyderabad', goingTo: 'Bengaluru', date: '2027-01-03',
+      passengers: 3, maxFare: 800, earliestDeparture: '08:00', latestDeparture: '12:00', minDriverRating: 4.5, vehicle: 'Sedan'});
+    request.flush([]);
+    app.resetFilters();
+    expect(app.hasFilters).toBeFalse();
+  });
+
   it('removes the home Publish a ride action on sign out', () => {
     localStorage.setItem('token', 'test-token');
     fixture.detectChanges();

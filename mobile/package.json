@@ -1,0 +1,26 @@
+{
+  "name": "vyropool-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VyroPool Capacitor native Android and iOS wrapper",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "android:emulator": "node prepare.cjs emulator android",
+    "android:usb": "node prepare.cjs usb android",
+    "android:release": "node prepare.cjs release android",
+    "ios:prepare": "node prepare.cjs release ios",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/geolocation": "^7.0.0",
+    "bootstrap": "5.3.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

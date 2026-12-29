@@ -10,6 +10,8 @@
     <a class="button button--primary" routerLink="/publish-ride">Publish ride</a>
   </div>
 
+  <app-driver-ratings *ngIf="driverId" [driverId]="driverId" heading="Your ratings and feedback"></app-driver-ratings>
+
   <!-- Loading -->
   <div *ngIf="loading" class="workspace-loading" role="status">
     <span class="loading-orbit" aria-hidden="true"></span>
@@ -39,11 +41,11 @@
             </h6>
 
             <span class="badge" [ngClass]="{
-                'bg-success': ride.status === 'ACTIVE' || ride.status === 'BOOKED',
+                'bg-success': ride.status === 'ACTIVE' || ride.status === 'COMPLETED',
                 'bg-secondary': ride.status === 'ONGOING',
                 'bg-danger': ride.status === 'CANCELLED'
               }">
-              {{ ride.status }}
+              {{ ride.status === 'ACTIVE' ? 'Scheduled' : ride.status === 'ONGOING' ? 'In progress' : ride.status === 'COMPLETED' ? 'Completed' : ride.status === 'CANCELLED' ? 'Cancelled' : ride.status }}
             </span>
           </div>
 
@@ -63,8 +65,8 @@
           <div class="card-footer bg-white border-0 d-flex flex-wrap gap-2 justify-content-end">
 
             <!-- Start Ride -->
-            <button class="btn btn-success btn-sm" (click)="startRide(ride.rideId)">
-              Start Ride
+            <button *ngIf="ride.status === 'ACTIVE' || ride.status === 'ONGOING' || ride.status === 'COMPLETED'" class="btn btn-success btn-sm" (click)="startRide(ride.rideId)">
+              {{ ride.status === 'COMPLETED' ? 'View trip' : ride.status === 'ONGOING' ? 'Complete trip' : 'Manage trip' }}
             </button>
 
             <!-- View Details -->
@@ -74,7 +76,7 @@
             </button>
 
             <!-- Cancel Ride -->
-            <button *ngIf="ride.status !== 'CANCELLED'" class="btn btn-outline-danger btn-sm"
+            <button *ngIf="ride.status === 'ACTIVE'" class="btn btn-outline-danger btn-sm"
               (click)="cancelRide(ride.rideId)">
               Cancel Ride
             </button>

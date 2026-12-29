@@ -1,13 +1,21 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, forwardRef, HostListener, Input, OnDestroy } from '@angular/core';
+import { Component, ElementRef, EventEmitter, forwardRef, HostListener, Input, OnDestroy, Output } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
+export interface PlaceCoordinates { lat: number; lon: number; }
+
+export function routeCoordinates(from: PlaceCoordinates | null, to: PlaceCoordinates | null): Record<string, number> {
+  return from && to ? { fromLat: from.lat, fromLon: from.lon, toLat: to.lat, toLon: to.lon } : {};
+}
+
 interface MapPlace {
   value: string;
   label: string;
+  lat?: string;
+  lon?: string;
 }
 
 @Component({
@@ -19,6 +27,7 @@ interface MapPlace {
   styleUrls: ['./place-picker.component.css']
 })
 export class PlacePickerComponent implements ControlValueAccessor, OnDestroy {
+  @Output() coordinatesChange = new EventEmitter<PlaceCoordinates | null>();
   @Input() inputId = 'place';
   @Input() placeholder = 'Enter city or pickup point';
   value = '';
@@ -47,6 +56,7 @@ export class PlacePickerComponent implements ControlValueAccessor, OnDestroy {
     this.close();
     this.value = value;
     this.change(value);
+    this.coordinatesChange.emit(null);
   }
   onBlur(): void { this.touched(); }
 
@@ -83,6 +93,9 @@ export class PlacePickerComponent implements ControlValueAccessor, OnDestroy {
   selectPlace(place: MapPlace): void {
     this.value = place.value;
     this.change(place.value);
+    const lat = place.lat == null ? NaN : Number(place.lat);
+    const lon = place.lon == null ? NaN : Number(place.lon);
+    this.coordinatesChange.emit(Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null);
     this.touched();
     this.close();
   }

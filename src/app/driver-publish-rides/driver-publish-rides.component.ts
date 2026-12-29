@@ -1,15 +1,17 @@
 import { HttpClient } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
-import { environment } from 'src/environments/environment';
+import { environment } from '../../environments/environment';
+import { Subject, takeUntil } from 'rxjs';
+import { BookingToastService } from '../booking-toast.component';
 
 @Component({
   selector: 'app-driver-publish-rides',
   templateUrl: './driver-publish-rides.component.html',
   styleUrls: ['./driver-publish-rides.component.css']
 })
-export class DriverPublishRidesComponent {
+export class DriverPublishRidesComponent implements OnDestroy {
 
   user: any = {};
   rides: any[] = [];
@@ -18,25 +20,17 @@ export class DriverPublishRidesComponent {
   driverId!: number;
 
   rideCount: number = 0;
-  showToast = false;
-  toastMessage = '';
-  toastType: 'success' | 'error' = 'success';
+  private readonly destroy$ = new Subject<void>();
+  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
-  constructor(
-    private route: ActivatedRoute,
-    private http: HttpClient,
-    private router: Router,
-  ) { }
+  constructor(private route: ActivatedRoute, private http: HttpClient, private router: Router,
+    private toast: BookingToastService) {}
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
-      // const driverIdParam  = params['driverId'];
+    this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
       const driverIdParam = localStorage.getItem("driverId")
-      console.log(driverIdParam)
-      // const driverIdParam=14
       if (driverIdParam) {
         this.driverId = +driverIdParam;
-        console.log('driverID received:', this.driverId);
         this.fetchDriverRides(this.driverId);
 
       } else {
@@ -46,35 +40,11 @@ export class DriverPublishRidesComponent {
     });
   }
 
-  showSuccess(message: string) {
-    this.toastMessage = message;
-    this.toastType = 'success';
-    this.showToast = true;
-
-    setTimeout(() => {
-      this.showToast = false;
-    }, 3000);
-  }
-
-  showError(message: string) {
-    this.toastMessage = message;
-    this.toastType = 'error';
-    this.showToast = true;
-
-    setTimeout(() => {
-      this.showToast = false;
-    }, 3000);
-  }
-
   fetchDriverRides(driverId: number): void {
     const apiUrl = `${environment.apiUrl}/driver/${driverId}`;
 
-    this.http.get<{ result: string; rideCount: number; rides: any[]; message: string }>(apiUrl).subscribe({
+    this.http.get<{ result: string; rideCount: number; rides: any[]; message: string }>(apiUrl).pipe(takeUntil(this.destroy$)).subscribe({
       next: (response: { result: string; rideCount: number; rides: any[]; message: string }) => {
-        console.log('Backend Response:', response);
-        console.log(response.result)
-        console.log(response.message)
-        console.log(response.rideCount)
         if (response.result === 'Success') {
           this.rideCount = response.rideCount || 0;
 
@@ -94,7 +64,6 @@ export class DriverPublishRidesComponent {
 
       },
       error: (error) => {
-        console.error('Error fetching rides:', error);
         this.noResultsMessage = 'Error fetching driver rides.';
         this.loading = false;
       }
@@ -105,75 +74,26 @@ export class DriverPublishRidesComponent {
   viewDetails(rideId: number) {
     // this.router.navigate(['/view-details',]);
     this.router.navigate(['/view-details', rideId]);
-    console.log(rideId)
-    console.log(this.driverId)
   }
-
-  // cancelRide(rideId: number): void {
-  //   if (confirm('Are you sure you want to cancel this ride?')) {
-  //     const driverId = this.driverId;
-  //     const apiUrl = `${environment.apiUrl}/cancel/${rideId}/driver/${driverId}`;
-  //     this.http.put(apiUrl, { responseType: 'text' }).subscribe({
-  //       next: (response) => {
-  //         this.loading = false;
-  //         alert(response);
-  //         this.showSuccess('Successfully Cancelled Ride');
-
-  //         this.fetchDriverRides(driverId);
-  //       },
-  //       error: (err) => {
-  //         console.error('Error cancelling ride:', err);
-  //         this.showError('Error cancelling ride. Please try again.');
-
-  //         this.loading = false;
-  //       }
-  //     });
-  //   }
-  // }
 
   cancelRide(rideId: number): void {
-
-  if (confirm('Are you sure you want to cancel this ride?')) {
-
+    if (this.loading || !confirm('Cancel this published ride? Associated bookings will also be cancelled.')) return;
     this.loading = true;
-
-    const driverId = this.driverId;
-
-    const apiUrl = `${environment.apiUrl}/cancel/${rideId}/driver/${driverId}`;
-
-    this.http.put(apiUrl, {}, { responseType: 'text' }).subscribe({
-
-      next: (response: string) => {
-
-        console.log('Ride Cancel Response:', response);
-
-        this.loading = false;
-
-        alert(response);
-
-        this.showSuccess('Successfully Cancelled Ride');
-
-        // Refresh rides list
-        this.fetchDriverRides(driverId);
-      },
-
-      error: (err) => {
-
-        console.error('Error cancelling ride:', err);
-
-        this.showError('Error cancelling ride. Please try again.');
-
-        this.loading = false;
-      }
-
-    });
+    this.http.put(`${environment.apiUrl}/cancel/${rideId}/driver/${this.driverId}`, {}, { responseType: 'text' })
+      .pipe(takeUntil(this.destroy$)).subscribe({
+        next: () => {
+          this.toast.show('success', 'Published ride cancelled', 'The ride and its associated active bookings have been cancelled.');
+          this.fetchDriverRides(this.driverId);
+        },
+        error: err => {
+          this.loading = false;
+          if (err.status !== 401) this.toast.show('error', 'Unable to cancel ride', 'Refresh your rides and try again.');
+        }
+      });
   }
-}
 
   startRide(rideId: number) {
     this.router.navigate(['/start-ride', rideId]);
-    console.log(rideId)
-    console.log(this.driverId)
   }
 
   goHome() {

@@ -46,3 +46,8 @@ This project uses the following licenses for the programming languages used:
 - angular/material : v16.0.4
 
 
+
+## Mobile development (harish-mobile)
+
+See [Mobile app setup](mobile/README.md) for Android Studio emulator, USB
+device and iOS setup with the matching Spring Boot harish-mobile branch.

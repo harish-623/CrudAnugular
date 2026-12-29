@@ -141,4 +141,34 @@ describe('AppComponent', () => {
     expect(root.querySelector('nav a[href="/register"]')).not.toBeNull();
     expect(localStorage.getItem('token')).toBeNull();
   });
+
+  it('shows mobile navigation only for signed-in travelers, with driver requests accessible', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.componentInstance.mobileApp = true;
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.mobile-tab-bar')).toBeNull();
+    signInUser();
+    fixture.detectChanges();
+    expect(root.classList.contains('mobile-traveler')).toBeTrue();
+    expect(root.querySelectorAll('.mobile-tab-bar > *').length).toBe(5);
+    expect(root.querySelector('.mobile-tab-bar a[href="/publish-ride"]')).not.toBeNull();
+    spyOnProperty(TestBed.inject(Router), 'url', 'get').and.returnValue('/my-publish-rides');
+    fixture.detectChanges();
+    expect(root.querySelector('.mobile-driver-tabs a[href="/approve-request"]')).not.toBeNull();
+    localStorage.setItem('role', 'ADMIN');
+    loggedIn.next(true);
+    fixture.detectChanges();
+    expect(root.querySelector('.mobile-tab-bar')).toBeNull();
+    expect(root.querySelector('.mobile-driver-tabs')).toBeNull();
+  });
+
+  it('retains the web navigation in the normal web build', () => {
+    signInUser();
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.componentInstance.mobileApp = false;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.mobile-tab-bar')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.publish-nav')).not.toBeNull();
+  });
 });

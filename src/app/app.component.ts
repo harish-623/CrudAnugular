@@ -1,7 +1,8 @@
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostBinding, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { Subscription } from 'rxjs';
+import { environment } from '../environments/environment';
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
@@ -9,6 +10,10 @@ import { Subscription } from 'rxjs';
 })
 export class AppComponent implements OnInit, OnDestroy {
   title = 'my-login-app';
+  @HostBinding('class.mobile-app') mobileApp = environment.mobile;
+  @HostBinding('class.mobile-traveler') get mobileTraveler(): boolean {
+    return this.mobileApp && this.isLoggedIn && !this.isAdmin;
+  }
   currentYear = new Date().getFullYear();
   navigationOpen = false;
   openDropdown: 'driving' | 'account' | null = null;

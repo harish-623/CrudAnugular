@@ -62,7 +62,8 @@ export class FloatingSupportComponent implements OnInit, OnDestroy {
   sendSOS(): void {
     const token = localStorage.getItem('token');
     if (!this.signedIn || !token || !this.sosOpen || this.sosSending) return;
-    if (!navigator.geolocation) {
+    const nativeLocation = (window as Window & { vyroDeviceLocation?: () => Promise<{ latitude: number; longitude: number }> }).vyroDeviceLocation;
+    if (!nativeLocation && !navigator.geolocation) {
       this.sosMessage = 'Location is unavailable in this browser.';
       this.sosFailed = true;
       return;
@@ -72,13 +73,13 @@ export class FloatingSupportComponent implements OnInit, OnDestroy {
     this.sosMessage = 'Getting your current location…';
     const generation = this.generation;
     const activeSession = () => this.generation === generation && localStorage.getItem('token') === token;
-    navigator.geolocation.getCurrentPosition(position => {
+    const onPosition = (position: { latitude: number; longitude: number }) => {
       if (!activeSession()) return;
       this.sosMessage = 'Sending emergency alert…';
       // Server uses authenticated user's configured emergency contact.
       this.sosRequest = this.http.post(environment.apiUrl + '/alert', {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude
+        latitude: position.latitude,
+        longitude: position.longitude
       }, { responseType: 'text' }).subscribe({
         next: message => {
           if (!activeSession()) return;
@@ -93,12 +94,19 @@ export class FloatingSupportComponent implements OnInit, OnDestroy {
             ? error.error : 'Unable to send the alert. Check your connection and emergency contact.';
         }
       });
-    }, () => {
+    };
+    const onLocationError = () => {
       if (!activeSession()) return;
       this.sosSending = false;
       this.sosFailed = true;
-      this.sosMessage = 'Unable to access your location. Check browser permissions and try again.';
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      this.sosMessage = 'Unable to access your location. Check location permissions and try again.';
+    };
+    if (nativeLocation) {
+      nativeLocation().then(onPosition, onLocationError);
+    } else {
+      navigator.geolocation.getCurrentPosition(p => onPosition(p.coords), onLocationError,
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    }
   }
 
   toggleChat(): void {

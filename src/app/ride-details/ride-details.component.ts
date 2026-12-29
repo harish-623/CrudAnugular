@@ -1,18 +1,18 @@
 
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { Location } from '@angular/common';
-import { AuthService } from '../auth.service';
 import { Router } from '@angular/router';
-import { environment } from 'src/environments/environment';
+import { environment } from '../../environments/environment';
+import { Subject, takeUntil } from 'rxjs';
+import { BookingToastService } from '../booking-toast.component';
 
 @Component({
   selector: 'app-ride-details',
   templateUrl: './ride-details.component.html',
   styleUrls: ['./ride-details.component.css']
 })
-export class RideDetailsComponent {
+export class RideDetailsComponent implements OnDestroy {
 
 
 
@@ -21,11 +21,11 @@ export class RideDetailsComponent {
   selectedPassengers: number = 1;
   errorMessage: string = '';
   loading: boolean = true;
-  showToast = false;
-  toastMessage = '';
-  toastType: 'success' | 'error' = 'success';
+  private readonly destroy$ = new Subject<void>();
+  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
-  constructor(private route: ActivatedRoute, private http: HttpClient, private authService: AuthService, private router: Router) { }
+  constructor(private route: ActivatedRoute, private http: HttpClient, private router: Router,
+    private toast: BookingToastService) {}
 
   ngOnInit(): void {
 
@@ -38,7 +38,7 @@ export class RideDetailsComponent {
     const url = `${environment.apiUrl}/${this.rideId}`
 
     this.http.get<any>(url)
-      .subscribe(
+      .pipe(takeUntil(this.destroy$)).subscribe(
         (response) => {
           this.loading = false;
           this.ride = response;
@@ -63,23 +63,6 @@ export class RideDetailsComponent {
     }
   }
 
- showPopup(message: string, type: 'success' | 'error') {
-  this.toastMessage = message;
-  this.toastType = type;
-  this.showToast = true;
-
-  setTimeout(() => {
-    this.showToast = false;
-  }, 2500);
-}
-
-closePopup() {
-  this.showToast = false;
-}
-
-
-  
-
   bookRide() {
 
     if (!this.ride || this.loading || this.ride.status !== 'ACTIVE') return;
@@ -93,9 +76,8 @@ closePopup() {
       return;
     }
     if (passengerId === rideDriverId) {
-      alert("🚫 Driver can't book their own ride!");
-
-      return; 
+      this.errorMessage = 'You cannot book your own published ride.';
+      return;
     }
 
     if (!Number.isInteger(this.selectedPassengers) || this.selectedPassengers < 1 ||
@@ -103,44 +85,26 @@ closePopup() {
       this.errorMessage = 'Choose a passenger count within the available seats.';
       return;
     }
-    const rideId = this.rideId; 
-    // console.log(rideId)
     const seatsBooked = this.selectedPassengers;
-    // console.log(seatsBooked)
-    // const url = `${environment.apiUrl}/book?rideId=${rideId}&passengerId=${passengerId}&seatsBooked=${seatsBooked}`
-
-    const url = this.ride.instantBooking
-    ? `${environment.apiUrl}/instantBook?rideId=${rideId}&passengerId=${passengerId}&seatsBooked=${seatsBooked}`
-    :   `${environment.apiUrl}/book?rideId=${rideId}&passengerId=${passengerId}&seatsBooked=${seatsBooked}`;
+    const instant = this.ride.instantBooking === true;
+    const url = `${environment.apiUrl}/${instant ? 'instantBook' : 'book'}?rideId=${this.rideId}&passengerId=${passengerId}&seatsBooked=${seatsBooked}`;
     this.loading = true;
-    this.http.post(url, {}).subscribe({
-      next: (res: any) => {
-        // console.log(res)
+    this.http.post<{ result: string; message?: string }>(url, {}).pipe(takeUntil(this.destroy$)).subscribe({
+      next: res => {
+        this.loading = false;
         if (res.result === 'Success') {
-          // console.log('🎉', res.message);
-          this.loading = false;
-          
-          // this.showPopup('Ride booked successfully!', 'success');
-          // alert("Ride Request Sent to user , Please wait for confirmation")
-          if (this.ride.instantBooking) {
-  alert("✅ Ride booked instantly! Your seat is confirmed.");
-} else {
-  alert("⏳ Ride request sent to the driver. Please wait for confirmation.");
-}
-
-          this.router.navigate(['/home']);
+          this.toast.show(instant ? 'success' : 'info', instant ? 'Ride confirmed' : 'Booking request sent',
+            instant ? 'Your seats are confirmed. Open My rides for your boarding code.'
+              : 'Your request is awaiting driver approval. Check its status in My rides.');
+          this.router.navigate(['/my-rides']);
         } else {
-          // console.log(res.result)
-          alert(res.message)
-          this.errorMessage = res.message || 'Booking failed. Please try again.';
-
+          this.toast.show('error', 'Booking unsuccessful', res.message || 'Please try again.');
         }
-        this.loading = false;
       },
-      error: (err) => {
-        console.error('Error booking ride:', err);
-        this.errorMessage = err?.error?.message || 'Failed to book the ride. Please try again.';
+      error: err => {
         this.loading = false;
+        if (err.status !== 401) this.toast.show('error', 'Booking unsuccessful',
+          err?.error?.message || 'Check your connection and try again.');
       }
     });
   }

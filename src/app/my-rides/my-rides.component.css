@@ -116,3 +116,15 @@
 @media (prefers-reduced-motion: reduce) {
   .summary-card { transition: none; }
 }
+
+.review-panel { border-top:1px solid #e0e9e3; padding:1.25rem; color:#183a30; }
+.review-panel h3 { font-size:1.05rem; font-weight:700; margin:0 0 .6rem; }
+.review-panel label { display:block; margin:.8rem 0 .4rem; font-weight:600; font-size:.9rem; }
+.review-panel textarea { width:100%; border:1px solid #b7c9be; border-radius:.6rem; padding:.75rem; resize:vertical; }
+.review-stars { display:flex; align-items:center; gap:.2rem; flex-wrap:wrap; }
+.review-stars button { border:0; background:none; color:#9aa8a0; font-size:1.8rem; line-height:1.2; padding:.25rem; cursor:pointer; }
+.review-stars button.selected,.review-score { color:#9b6a13; }
+.review-stars span,.review-help { font-size:.83rem; color:#576a60; }
+.review-help,.review-comment { margin:.45rem 0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.review-score { margin-left:.5rem; }
+.review-actions { display:flex; gap:.65rem; flex-wrap:wrap; margin-top:.8rem; }

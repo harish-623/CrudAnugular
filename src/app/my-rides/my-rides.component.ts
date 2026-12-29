@@ -1,12 +1,15 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Subject, takeUntil } from 'rxjs';
+import { RideReview } from '../driver-ratings.component';
 import { environment } from '../../environments/environment';
 
 interface Booking {
   bookingId: number | string;
   status?: string;
   seatsBooked?: number;
+  review?: RideReview | null;
+  reviewEligible?: boolean;
   bookedOn?: string;
   driverDetails?: { driverName?: string };
   rideDetails?: {
@@ -15,6 +18,9 @@ interface Booking {
     rideDate?: string;
     rideTime?: string;
     carType?: string;
+    status?: string;
+    startedAt?: string;
+    completedAt?: string;
   };
   otp?: string;
   otpState?: 'loading' | 'visible' | 'unavailable' | 'error';
@@ -51,6 +57,11 @@ export class MyRidesComponent implements OnInit, OnDestroy {
   search = '';
   confirmingId: string | null = null;
   cancellingId: string | null = null;
+  reviewingId: string | null = null;
+  reviewSaving = false;
+  rating = 0;
+  feedback = '';
+  reviewError = '';
   today = this.localDay(new Date());
   private readonly destroy$ = new Subject<void>();
 
@@ -123,7 +134,8 @@ export class MyRidesComponent implements OnInit, OnDestroy {
   }
 
   statusKey(ride: Booking): string {
-    return (ride.status || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+    const status = (ride.status || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+    return status === 'BOOKED' && ride.rideDetails?.status === 'ONGOING' ? 'IN_PROGRESS' : status;
   }
 
   statusLabel(ride: Booking): string {
@@ -134,6 +146,7 @@ export class MyRidesComponent implements OnInit, OnDestroy {
       case 'CANCELED': return 'Cancelled';
       case 'REJECTED': return 'Rejected';
       case 'COMPLETED': return 'Completed';
+      case 'EXPIRED': return 'Not boarded / expired';
       case 'IN_PROGRESS':
       case 'STARTED': return 'In progress';
       default: return ride.status || 'Status unavailable';
@@ -219,7 +232,8 @@ export class MyRidesComponent implements OnInit, OnDestroy {
   }
 
   refresh(cancelledBookingId?: string): void {
-    if (!this.driverId) return;
+    if (!this.driverId || this.reviewSaving) return;
+    this.closeReview();
     this.loading = true;
     this.errorMessage = '';
     this.confirmingId = null;
@@ -308,6 +322,50 @@ export class MyRidesComponent implements OnInit, OnDestroy {
       error: () => {
         ride.otp = undefined;
         ride.otpState = 'error';
+      }
+    });
+  }
+
+  canReview(ride: Booking): boolean {
+    return ride.reviewEligible === true && this.statusKey(ride) === 'COMPLETED' && !ride.review;
+  }
+
+  openReview(ride: Booking): void {
+    if (!this.canReview(ride) || this.reviewSaving) return;
+    this.reviewingId = String(ride.bookingId);
+    this.rating = 0;
+    this.feedback = '';
+    this.reviewError = '';
+  }
+
+  closeReview(): void {
+    if (this.reviewSaving) return;
+    this.reviewingId = null;
+    this.rating = 0;
+    this.feedback = '';
+    this.reviewError = '';
+  }
+
+  submitReview(ride: Booking): void {
+    if (this.reviewSaving || !this.canReview(ride) || this.reviewingId !== String(ride.bookingId)) return;
+    if (!Number.isInteger(this.rating) || this.rating < 1 || this.rating > 5 || this.feedback.length > 500) {
+      this.reviewError = 'Choose a rating from 1 to 5 and keep feedback within 500 characters.';
+      return;
+    }
+    this.reviewSaving = true;
+    this.reviewError = '';
+    this.http.post<RideReview>(`${environment.apiUrl}/ratings`, {
+      bookingId: Number(ride.bookingId), rating: this.rating, feedback: this.feedback.trim()
+    }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: review => {
+        this.reviewSaving = false;
+        ride.review = review;
+        this.closeReview();
+        this.showNotice('Thank you! Your review has been saved.', 'success');
+      },
+      error: err => {
+        this.reviewSaving = false;
+        this.reviewError = err?.error?.message || 'Unable to save your review. Please try again.';
       }
     });
   }

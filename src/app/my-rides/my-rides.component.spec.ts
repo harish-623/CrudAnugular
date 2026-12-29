@@ -14,7 +14,7 @@ describe('MyRidesComponent passenger dashboard', () => {
   const cancelled = { bookingId: 104, status: 'CANCELLED', rideDetails: { rideDate: '2099-01-01' } };
 
   beforeEach(() => {
-    http = jasmine.createSpyObj<HttpClient>('HttpClient', ['get', 'put']);
+    http = jasmine.createSpyObj<HttpClient>('HttpClient', ['get', 'put', 'post']);
     component = new MyRidesComponent(http);
     component.driverId = '123';
     component.today = '2026-12-22';
@@ -105,5 +105,24 @@ describe('MyRidesComponent passenger dashboard', () => {
     expect(component.noticeType).toBe('error');
     expect(http.get).not.toHaveBeenCalled();
     expect(component.rides[0].status).toBe('BOOKED');
+  });
+  it('shows ongoing trips and only enables reviews for eligible completed bookings', () => {
+    const active = { ...booked, rideDetails: { ...booked.rideDetails, status: 'ONGOING' } };
+    expect(component.statusLabel(active)).toBe('In progress');
+    expect(component.canManage(active)).toBeFalse();
+    expect(component.canReview(booked)).toBeFalse();
+    expect(component.canReview({ ...booked, status: 'COMPLETED', reviewEligible: false })).toBeFalse();
+    const completed = { ...booked, status: 'COMPLETED', reviewEligible: true };
+    expect(component.canReview(completed)).toBeTrue();
+    component.openReview(completed);
+    component.submitReview(completed);
+    expect(http.post).not.toHaveBeenCalled();
+    component.rating = 5;
+    component.feedback = ' Great trip ';
+    http.post.and.returnValue(of({ rating: 5, feedback: 'Great trip' }));
+    component.submitReview(completed);
+    expect(http.post).toHaveBeenCalledWith(jasmine.stringMatching(/\/ratings$/), { bookingId: 101, rating: 5, feedback: 'Great trip' });
+    expect(component.canReview(completed)).toBeFalse();
+    expect(component.noticeType).toBe('success');
   });
 });

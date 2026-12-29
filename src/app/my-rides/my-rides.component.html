@@ -6,7 +6,7 @@
       <p class="dashboard-intro">Manage your bookings and revisit your past journeys.</p>
     </div>
     <div class="heading-actions">
-      <button type="button" class="button secondary-button" (click)="refresh()" [disabled]="loading || !!cancellingId || !driverId">
+      <button type="button" class="button secondary-button" (click)="refresh()" [disabled]="loading || !!cancellingId || reviewSaving || !driverId">
         <span aria-hidden="true">↻</span> {{ loading ? 'Refreshing…' : 'Refresh' }}
       </button>
       <a class="button button--primary" routerLink="/home" fragment="ride-search">Find a ride <span aria-hidden="true">↗</span></a>
@@ -122,6 +122,7 @@
             </button>
           </div>
 
+          <p *ngIf="statusKey(ride) === 'IN_PROGRESS'" class="pending-note">Your trip is in progress.</p>
           <p *ngIf="isPending(ride)" class="pending-note">Your request is waiting for the driver's approval.</p>
         </div>
 
@@ -137,6 +138,25 @@
           <strong>Cancel this booking?</strong>
           <p>This will send a cancellation request to VyroPool. Your reservation may be released.</p>
           <div><button type="button" class="button secondary-button" (click)="confirmingId = null">Keep ride</button><button type="button" class="button confirm-button" (click)="cancelRide(ride)" [disabled]="!!cancellingId">Confirm cancellation</button></div>
+        </div>
+        <div *ngIf="ride.review" class="review-panel">
+          <strong>Your review <span class="review-score">★ {{ ride.review.rating }}/5</span></strong>
+          <p *ngIf="ride.review.feedback" class="review-comment">{{ ride.review.feedback }}</p>
+        </div>
+        <div *ngIf="canReview(ride)" class="review-panel">
+          <button *ngIf="reviewingId !== '' + ride.bookingId" type="button" class="button button--primary" (click)="openReview(ride)" [disabled]="reviewSaving">Rate your ride</button>
+          <ng-container *ngIf="reviewingId === '' + ride.bookingId">
+            <h3>How was your ride?</h3>
+            <div class="review-stars" role="group" aria-label="Choose a rating">
+              <button *ngFor="let star of [1,2,3,4,5]" type="button" [class.selected]="star <= rating" [attr.aria-label]="star + ' out of 5 stars'" [attr.aria-pressed]="rating === star" [disabled]="reviewSaving" (click)="rating = star">★</button>
+              <span>{{ rating ? rating + '/5' : 'Select rating' }}</span>
+            </div>
+            <label [for]="'feedback-' + ride.bookingId">Feedback (optional)</label>
+            <textarea [id]="'feedback-' + ride.bookingId" maxlength="500" rows="3" [(ngModel)]="feedback" [disabled]="reviewSaving" placeholder="Tell us about the journey"></textarea>
+            <p class="review-help">{{ feedback.length }}/500 · Your review may be shown without your name. Avoid personal details.</p>
+            <p *ngIf="reviewError" role="alert" class="otp-error">{{ reviewError }}</p>
+            <div class="review-actions"><button class="button secondary-button" type="button" (click)="closeReview()" [disabled]="reviewSaving">Cancel</button><button class="button button--primary" type="button" (click)="submitReview(ride)" [disabled]="reviewSaving || !rating">{{ reviewSaving ? 'Saving…' : 'Submit review' }}</button></div>
+          </ng-container>
         </div>
       </article>
     </div>

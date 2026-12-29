@@ -25,6 +25,7 @@
       <p *ngIf="!trip.passengers.length" class="trip-muted">No passenger bookings yet.</p>
       <article class="passenger-row" *ngFor="let p of trip.passengers">
         <div><strong>{{ p.name }}</strong><p class="trip-muted">Booking #{{ p.bookingId }} · {{ p.seatsBooked }} seat(s)</p><span class="trip-status">{{ passengerLabel(p) }}</span></div>
+        <a *ngIf="p.status.toUpperCase() === 'BOOKED' || p.status.toUpperCase() === 'COMPLETED'" class="button button--secondary" [routerLink]="['/journey/chat', p.bookingId]" [queryParams]="{ from: 'driver' }">Message passenger</a>
         <div *ngIf="trip.canStart && p.status.toUpperCase() === 'BOOKED' && !p.otpVerified" class="boarding-control">
           <label [for]="'otp-' + p.bookingId">Boarding code</label>
           <div class="boarding-input"><input [id]="'otp-' + p.bookingId" type="text" inputmode="numeric" autocomplete="off" maxlength="4" [(ngModel)]="p.otp" placeholder="4 digits" [disabled]="working || verifyingId !== null">
@@ -38,6 +39,10 @@
       <p>Start only when you are ready to depart. New bookings will close.</p>
       <label *ngIf="needsAcknowledgement" class="acknowledge"><input type="checkbox" [(ngModel)]="acknowledgeUnboarded" [disabled]="working"> <span>I confirm departure {{ waiting.length ? 'without ' + waiting.length + ' unverified or pending booking(s)' : 'without verified passengers' }}. Unboarded bookings will expire.</span></label>
       <button class="button button--primary" type="button" (click)="startTrip()" [disabled]="working || verifyingId !== null || (needsAcknowledgement && !acknowledgeUnboarded)">{{ working ? 'Starting…' : 'Start trip' }}</button>
+    </div>
+    <div *ngIf="trip.status === 'ONGOING'" class="trip-panel">
+      <h2>Share live location</h2><p>Share the current GPS location with confirmed boarded passengers only. Start sharing while safely parked.</p>
+      <a class="button button--primary" [routerLink]="['/journey/share', trip.rideId]">Open live tracking</a>
     </div>
     <div *ngIf="trip.canComplete" class="trip-panel">
       <h2>Complete your trip</h2><p>Complete the trip after reaching your destination. Verified passengers will then be able to leave a rating and feedback.</p>

@@ -80,13 +80,13 @@
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="ride-from">Leaving from</label>
-            <app-place-picker inputId="ride-from" placeholder="Enter city or pickup point" [(ngModel)]="leavingFrom" name="leavingFrom" #from="ngModel" required></app-place-picker>
+            <app-place-picker inputId="ride-from" placeholder="Enter city or pickup point" [(ngModel)]="leavingFrom" (coordinatesChange)="fromCoordinates = $event" name="leavingFrom" #from="ngModel" required></app-place-picker>
             <div *ngIf="from.invalid && from.touched" class="field-error">Please select a starting location.</div>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="ride-to">Going to</label>
-            <app-place-picker inputId="ride-to" placeholder="Enter city or destination" [(ngModel)]="goingTo" name="goingTo" #to="ngModel" required></app-place-picker>
+            <app-place-picker inputId="ride-to" placeholder="Enter city or destination" [(ngModel)]="goingTo" (coordinatesChange)="toCoordinates = $event" name="goingTo" #to="ngModel" required></app-place-picker><p class="text-muted small">Choose both map suggestions to enable nearby route matching and distance estimates. Typed locations still work.</p>
             <div *ngIf="to.invalid && to.touched" class="field-error">Please select a destination location.</div>
           </div>
 

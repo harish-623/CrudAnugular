@@ -5,6 +5,7 @@ import { AppComponent } from './app.component';
 import { AuthService } from './auth.service';
 import { BehaviorSubject } from 'rxjs';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { BookingToastComponent } from './booking-toast.component';
 import { FloatingSupportComponent } from './floating-support.component';
 
 describe('AppComponent', () => {
@@ -13,7 +14,7 @@ describe('AppComponent', () => {
     localStorage.clear();
     loggedIn = new BehaviorSubject(false);
     TestBed.configureTestingModule({
-    imports: [RouterTestingModule, HttpClientTestingModule, FloatingSupportComponent],
+    imports: [RouterTestingModule, HttpClientTestingModule, FloatingSupportComponent, BookingToastComponent],
     declarations: [AppComponent],
     providers: [{
       provide: AuthService,

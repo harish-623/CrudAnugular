@@ -43,6 +43,7 @@ import { SafetyComponent } from './safety/safety.component';
 import { SupportChatComponent } from './support-chat/support-chat.component';
 import { RevealDirective } from './reveal.directive';
 import { PlacePickerComponent } from './place-picker.component';
+import { BookingToastComponent } from './booking-toast.component';
 import { DriverRatingsComponent } from './driver-ratings.component';
 import { FloatingSupportComponent } from './floating-support.component';
 
@@ -81,6 +82,7 @@ import { FloatingSupportComponent } from './floating-support.component';
     ReactiveFormsModule,
     FloatingSupportComponent,
     DriverRatingsComponent,
+    BookingToastComponent,
     PlacePickerComponent,
 
     /* Material */

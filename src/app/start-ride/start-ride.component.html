@@ -1,81 +1,49 @@
-<div class="container my-4 workspace-page passenger-page">
-
-  <!-- Page Title -->
-  <div class="workspace-page__heading">
-    <div>
-      <p class="section-kicker">Your driver dashboard</p>
-      <h1>Start your ride</h1>
-      <p class="workspace-page__description">Verify each passenger’s ride code before you set off.</p>
+<section class="trip-page workspace-page">
+  <header class="workspace-page__heading">
+    <div><h1>Manage trip</h1><p class="workspace-page__description">Verify boarding, start your ride and complete it at your destination.</p></div>
+    <button class="button button--primary" type="button" (click)="goBack()">My published rides</button>
+  </header>
+  <p *ngIf="loading" role="status" class="trip-panel">Loading your trip…</p>
+  <p *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</p>
+  <p *ngIf="notice" class="alert alert-success" role="status">{{ notice }}</p>
+  <button *ngIf="!loading" class="btn btn-outline-secondary mb-3" type="button" (click)="refresh()" [disabled]="working || verifyingId !== null">Refresh trip</button>
+  <ng-container *ngIf="trip && !loading">
+    <div class="trip-panel">
+      <div class="trip-route"><h2>{{ trip.fromLocation }} → {{ trip.toLocation }}</h2><span class="trip-status">{{ statusLabel }}</span></div>
+      <p class="trip-muted">{{ trip.rideDate | date:'dd MMM yyyy' }} · {{ trip.rideTime }} IST</p>
+      <ol class="trip-steps" aria-label="Trip progress">
+        <li [class.reached]="trip.status !== 'CANCELLED'">Scheduled</li>
+        <li [class.reached]="trip.status === 'ONGOING' || trip.status === 'COMPLETED'">In progress</li>
+        <li [class.reached]="trip.status === 'COMPLETED'">Completed</li>
+      </ol>
+      <p *ngIf="trip.startedAt" class="trip-muted">Started: {{ trip.startedAt | date:'dd MMM, h:mm a' }} IST</p>
+      <p *ngIf="trip.completedAt" class="trip-muted">Completed: {{ trip.completedAt | date:'dd MMM, h:mm a' }} IST</p>
     </div>
-    <span class="workspace-page__mark" aria-hidden="true">↗</span>
-  </div>
-
-  <!-- No Passengers -->
-  <div *ngIf="passengers.length === 0" class="workspace-empty" role="status">
-    <span aria-hidden="true">↗</span>
-    <h2>Waiting for passengers</h2>
-    <p>Passenger details and verification codes will appear here when the ride is booked.</p>
-  </div>
-
-  <!-- Passenger List -->
-  <div *ngIf="passengers.length > 0">
-
-    <div class="row g-4">
-
-      <div class="col-12" *ngFor="let p of passengers">
-        <div class="card border-0 shadow-sm rounded-4">
-
-          <!-- Card Body -->
-          <div class="card-body">
-
-            <div class="row">
-              <!-- Passenger Info -->
-              <div class="col-md-7">
-                <p class="request-detail"><span>Passenger</span><strong>{{ p.name }}</strong></p>
-                <p class="request-detail"><span>Email</span><strong>{{ p.email }}</strong></p>
-                <p class="request-detail"><span>Seats booked</span><strong>{{ p.seatsBooked }}</strong></p>
-                <p class="request-detail"><span>Booked on</span><strong>{{ p.bookedOn | date:'medium' }}</strong></p>
-              </div>
-
-              <!-- OTP Section -->
-              <div class="col-md-5 d-flex align-items-center">
-
-                <!-- OTP Input -->
-                <div *ngIf="!p.otpVerified" class="w-100">
-                  <label class="form-label fw-semibold" [for]="'otp-' + p.bookingId">
-                    Passenger verification code
-                  </label>
-                  <div class="input-group">
-                    <input [id]="'otp-' + p.bookingId" type="text" class="form-control" placeholder="4-digit OTP" maxlength="4"
-                      [(ngModel)]="p.otp" />
-                    <button class="btn btn-success" (click)="verifyRideOtp(p.bookingId, p.otp)">
-                      Verify
-                    </button>
-                  </div>
-                </div>
-
-                <!-- OTP Verified -->
-                <div *ngIf="p.otpVerified" class="alert alert-success w-100 text-center mb-0">
-                  Verification complete — you’re ready to go.
-                </div>
-
-              </div>
-            </div>
-
-          </div>
-
+    <div class="trip-panel">
+      <div class="trip-route"><h2>Passenger boarding</h2><strong>{{ boardedSeats }} verified seats</strong></div>
+      <p *ngIf="trip.status === 'ACTIVE' && !trip.canStart" class="trip-muted">Boarding opens 30 minutes before scheduled departure. Refresh when boarding opens.</p>
+      <p *ngIf="!trip.passengers.length" class="trip-muted">No passenger bookings yet.</p>
+      <article class="passenger-row" *ngFor="let p of trip.passengers">
+        <div><strong>{{ p.name }}</strong><p class="trip-muted">Booking #{{ p.bookingId }} · {{ p.seatsBooked }} seat(s)</p><span class="trip-status">{{ passengerLabel(p) }}</span></div>
+        <div *ngIf="trip.canStart && p.status.toUpperCase() === 'BOOKED' && !p.otpVerified" class="boarding-control">
+          <label [for]="'otp-' + p.bookingId">Boarding code</label>
+          <div class="boarding-input"><input [id]="'otp-' + p.bookingId" type="text" inputmode="numeric" autocomplete="off" maxlength="4" [(ngModel)]="p.otp" placeholder="4 digits" [disabled]="working || verifyingId !== null">
+          <button class="btn btn-success" type="button" [disabled]="working || verifyingId !== null" (click)="verify(p)">{{ verifyingId === p.bookingId ? 'Verifying…' : 'Verify' }}</button></div>
+          <p *ngIf="p.error" class="text-danger" role="alert">{{ p.error }}</p>
         </div>
-      </div>
-
+      </article>
     </div>
-
-  </div>
-
-  <!-- Back Button -->
-  <div class="text-center mt-4">
-    <button class="btn btn-outline-secondary" (click)="goBack()">
-      Back
-    </button>
-  </div>
-
-</div>
+    <div *ngIf="trip.canStart" class="trip-panel">
+      <h2>Start your trip</h2>
+      <p>Start only when you are ready to depart. New bookings will close.</p>
+      <label *ngIf="needsAcknowledgement" class="acknowledge"><input type="checkbox" [(ngModel)]="acknowledgeUnboarded" [disabled]="working"> <span>I confirm departure {{ waiting.length ? 'without ' + waiting.length + ' unverified or pending booking(s)' : 'without verified passengers' }}. Unboarded bookings will expire.</span></label>
+      <button class="button button--primary" type="button" (click)="startTrip()" [disabled]="working || verifyingId !== null || (needsAcknowledgement && !acknowledgeUnboarded)">{{ working ? 'Starting…' : 'Start trip' }}</button>
+    </div>
+    <div *ngIf="trip.canComplete" class="trip-panel">
+      <h2>Complete your trip</h2><p>Complete the trip after reaching your destination. Verified passengers will then be able to leave a rating and feedback.</p>
+      <label class="acknowledge"><input type="checkbox" [(ngModel)]="confirmComplete" [disabled]="working"> We have reached the destination.</label>
+      <button class="button button--primary" type="button" (click)="completeTrip()" [disabled]="working || !confirmComplete">{{ working ? 'Completing…' : 'Complete trip' }}</button>
+    </div>
+    <div *ngIf="trip.status === 'COMPLETED'" class="trip-panel"><h2>Trip completed</h2><p>Verified passengers can now review this ride from My rides.</p></div>
+  </ng-container>
+</section>

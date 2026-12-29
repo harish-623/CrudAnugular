@@ -30,7 +30,6 @@ export class RideDetailsComponent {
   ngOnInit(): void {
 
     this.rideId = +this.route.snapshot.paramMap.get('id')!;
-    console.log(this.rideId)
     this.getRideDetails();
   }
 
@@ -43,7 +42,6 @@ export class RideDetailsComponent {
         (response) => {
           this.loading = false;
           this.ride = response;
-          console.log('Ride Details:', this.ride);
         },
         (error) => {
           this.loading = false;
@@ -84,7 +82,7 @@ closePopup() {
 
   bookRide() {
 
-    if (!this.ride || this.loading) return;
+    if (!this.ride || this.loading || this.ride.status !== 'ACTIVE') return;
     this.errorMessage = '';
 
     const passengerId = Number(localStorage.getItem('driverId')); 

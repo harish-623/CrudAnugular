@@ -54,13 +54,15 @@
 
           <hr>
 
+          <app-driver-ratings [driverId]="ride.riderName.id"></app-driver-ratings>
+          <p *ngIf="ride.status !== 'ACTIVE'" class="alert alert-warning">This ride is no longer available for booking.</p>
           <!-- Passenger Selection -->
           <div class="mb-3">
             <label class="form-label fw-semibold">
               Select Number of Passengers
             </label>
             <input type="number" class="form-control" min="1" [max]="ride.passengerLimit"
-              [(ngModel)]="selectedPassengers" [disabled]="loading || ride.passengerLimit === 0"
+              [(ngModel)]="selectedPassengers" [disabled]="loading || ride.status !== 'ACTIVE' || ride.passengerLimit === 0"
               placeholder="Enter passenger count" />
           </div>
 
@@ -71,7 +73,7 @@
 
           <!-- Book Button -->
           <button class="btn btn-primary w-100 py-2 fw-semibold mb-4" (click)="bookRide()"
-            [disabled]="loading || ride.passengerLimit <= 0 || selectedPassengers < 1 || selectedPassengers > ride.passengerLimit">
+            [disabled]="loading || ride.status !== 'ACTIVE' || ride.passengerLimit <= 0 || selectedPassengers < 1 || selectedPassengers > ride.passengerLimit">
             {{ ride.instantBooking ? 'Book ride' : 'Request to join' }}
           </button>
 

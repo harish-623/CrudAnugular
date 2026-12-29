@@ -6,7 +6,7 @@
       <h1>Booking requests</h1>
       <p class="workspace-page__description">Review each request and decide who joins your next journey.</p>
     </div>
-    <span class="workspace-page__mark" aria-hidden="true">✳</span>
+    <button type="button" class="btn btn-outline-secondary" (click)="fetchPendingRequests()" [disabled]="loading || workingId !== null || !driverId">Refresh requests</button>
   </div>
 
   <!-- Loader -->
@@ -15,8 +15,10 @@
     <p>Checking your requests…</p>
   </div>
 
+  <div *ngIf="loadError" class="alert alert-danger" role="alert">{{ loadError }}</div>
+
   <!-- No Requests -->
-  <div *ngIf="!loading && pendingRequests?.length === 0"
+  <div *ngIf="!loading && !loadError && pendingRequests.length === 0"
        class="workspace-empty" role="status">
     <span aria-hidden="true">✳</span>
     <h2>All caught up</h2>
@@ -24,6 +26,7 @@
   </div>
 
   <!-- Requests -->
+  <ng-container *ngIf="!loading && !loadError">
   <div class="row justify-content-center"
        *ngFor="let request of pendingRequests">
 
@@ -78,41 +81,18 @@
 
           <hr>
 
-          <!-- Actions -->
-          <!-- <div class="d-flex gap-3 justify-content-end">
-            <button class="btn btn-outline-danger"
-                    (click)="rejectRequest(request.bookingId)">
-                Reject
+          <div class="d-flex flex-wrap gap-2 justify-content-end" *ngIf="request.status.toUpperCase() === 'PENDING'">
+            <button type="button" class="btn btn-outline-danger" [disabled]="workingId !== null" (click)="rejectRequest(request)">
+              {{ workingId === request.bookingId && workingAction === 'reject' ? 'Declining…' : 'Decline request' }}
             </button>
-
-            <button class="btn btn-success"
-                    (click)="approveRequest(request)">
-              Approve request
+            <button type="button" class="btn btn-success" [disabled]="workingId !== null" (click)="approveRequest(request)">
+              {{ workingId === request.bookingId && workingAction === 'approve' ? 'Approving…' : 'Approve request' }}
             </button>
-          </div> -->
-          <div
-  class="d-flex gap-3 justify-content-end"
-  *ngIf="request.status === 'Pending'"
->
-  <button
-    class="btn btn-outline-danger"
-    (click)="rejectRequest(request)"
-  >
-    ❌ Reject
-  </button>
-
-  <button
-    class="btn btn-success"
-    (click)="approveRequest(request)"
-  >
-    ✅ Approve
-  </button>
-</div>
-
-
+          </div>
         </div>
       </div>
     </div>
 
   </div>
+  </ng-container>
 </div>

@@ -1,211 +1,111 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { environment } from 'src/environments/environment';
+import { Subject, takeUntil } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { BookingToastService } from '../booking-toast.component';
 
-import { Router } from '@angular/router';
+interface BookingRequest {
+  bookingId: number;
+  id: number; // Ride ID, not driver ID.
+  passengerID: number;
+  passengerName: string;
+  passengerEmail?: string;
+  from: string;
+  to: string;
+  date: string;
+  time: string;
+  seatsBooked: number;
+  status: string;
+}
+interface PendingResponse { success: boolean; rides?: BookingRequest[]; message?: string; }
+interface DecisionResponse { result: string; message?: string; }
 
 @Component({
   selector: 'app-approve-request',
   templateUrl: './approve-request.component.html',
   styleUrls: ['./approve-request.component.css']
 })
-export class ApproveRequestComponent implements OnInit {
-
+export class ApproveRequestComponent implements OnInit, OnDestroy {
   loading = false;
-
-  showToast = false;
-  toastMessage = '';
-  toastType: 'success' | 'error' = 'success';
-
-  driverId!: number;
-
-   ride: any
-  // ✅ Pending booking requests
-  pendingRequests: any[] = [];
+  driverId = 0;
+  pendingRequests: BookingRequest[] = [];
   noResultsMessage = '';
+  loadError = '';
+  workingId: number | null = null;
+  workingAction: 'approve' | 'reject' | null = null;
+  private readonly destroy$ = new Subject<void>();
 
-  constructor(private http: HttpClient,private router: Router) { }
+  constructor(private http: HttpClient, private toast: BookingToastService) {}
 
   ngOnInit(): void {
     this.driverId = Number(localStorage.getItem('driverId'));
-
-    if (!this.driverId) {
-      this.noResultsMessage = 'Driver not logged in';
+    if (!Number.isSafeInteger(this.driverId) || this.driverId <= 0 || !localStorage.getItem('token')) {
+      this.loadError = 'Sign in to view booking requests.';
       return;
     }
-
     this.fetchPendingRequests();
   }
 
-  // 🔹 Fetch pending requests for driver
-  fetchPendingRequests() {
+  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+
+  fetchPendingRequests(): void {
+    if (!this.driverId || this.loading || this.workingId !== null) return;
     this.loading = true;
-
-    const apiUrl = `${environment.apiUrl}/${this.driverId}/pending-bookings`;
-
-    this.http.get<any>(apiUrl).subscribe({
-      next: (response) => {
-        console.log('Pending booking response:', response);
-        this.pendingRequests = response.rides;
-        console.log('pendingRequests:', this.pendingRequests);
-        if (response.success === true) {
-          
-          this.pendingRequests = response.rides;
-          this.noResultsMessage = '';
-
-        } else {
-          this.pendingRequests = [];
-          this.noResultsMessage = response.message || 'No pending requests';
-        }
-
-        this.loading = false;
-      },
-      error: (error) => {
-        console.error('Error fetching pending bookings:', error);
-        this.noResultsMessage = 'Failed to load booking requests';
-        this.loading = false;
-      }
-    });
-  }
-
-  // 🔹 Reject booking
-  rejectRequest(request: any) {
-   
-const bookingId=request.bookingId;
-    const url = `${environment.apiUrl}/reject-ride/${bookingId}`;
-    this.loading = true;
-    const passengerId = Number(localStorage.getItem('driverId')); // logged in user id
-    const rideDriverId = request.id 
-    const seatsBooked = request.seatsBooked
-    console.log(seatsBooked) // driver who published ride
-
-    if (passengerId === rideDriverId) {
-      alert("🚫 Driver can't book their own ride!");
-
-      return; // stop booking
-    }
-    const rideId = request.id; // or this.ride.id depending on your object
-    console.log(rideId)
-    
-    const params = new HttpParams()
-    .set('rideId', rideId)
-    .set('passengerId', passengerId)
-    .set('seatsBooked', seatsBooked);
-   
-    this.http.post(url, null, { params }).subscribe({
-      next: (res: any) => {
-        console.log(res)
-        if (res.result === 'Success') {
-          console.log('🎉', res.message);
+    this.loadError = '';
+    this.http.get<PendingResponse>(`${environment.apiUrl}/${this.driverId}/pending-bookings`)
+      .pipe(takeUntil(this.destroy$)).subscribe({
+        next: response => {
           this.loading = false;
-          
-          // this.showPopup('Ride booked successfully!', 'success');
-          alert("Ride Rejected Successfully")
-
-          // this.router.navigate(['/home']);
-          this.fetchPendingRequests()
-        } else {
-          console.log(res.result)
-          alert(res.message)
-        }
-        this.loading = false;
-      },
-      error: (err) => {
-        console.error('Error booking ride:', err);
-        alert('Failed to book the ride. Please try again.');
-        this.loading = false;
-      }
-    });
+          if (response.success && Array.isArray(response.rides)) {
+            this.pendingRequests = response.rides;
+            this.noResultsMessage = this.pendingRequests.length ? '' : 'New booking requests will show up here.';
+          } else {
+            this.loadError = response.message || 'Unable to load booking requests. Please try again.';
+          }
+        },
+        error: () => { this.loading = false; this.loadError = 'Unable to load booking requests. Please try again.'; }
+      });
   }
 
-  // 🔹 Remove rejected request from UI
-  removeRequestFromList(bookingId: number) {
-    this.pendingRequests = this.pendingRequests.filter(
-      req => req.bookingId !== bookingId
-    );
+  approveRequest(request: BookingRequest): void { this.decide(request, 'approve'); }
+  rejectRequest(request: BookingRequest): void { this.decide(request, 'reject'); }
 
-    if (this.pendingRequests.length === 0) {
-      this.noResultsMessage = 'No pending requests';
+  private decide(request: BookingRequest, action: 'approve' | 'reject'): void {
+    if (this.loading || this.loadError || this.workingId !== null || request.status.toUpperCase() !== 'PENDING') return;
+    if (![request.id, request.bookingId, request.passengerID, request.seatsBooked].every(value => Number.isSafeInteger(value) && value > 0)) {
+      this.toast.show('error', 'Invalid booking request', 'Refresh your requests and try again.');
+      return;
     }
-  }
-
-  // 🔹 Toast popup
-  showPopup(message: string, type: 'success' | 'error') {
-    this.toastMessage = message;
-    this.toastType = type;
-    this.showToast = true;
-
-    setTimeout(() => {
-      this.showToast = false;
-    }, 2500);
-  }
-
-  closePopup() {
-    this.showToast = false;
-  }
-
-  approveRequest(request: any) {
-    
-    console.log('Approving request:', request);
-    const passengerId = request.passengerID; // logged in user id
-    const rideDriverId = request.id  // driver who published ride
-
-    console.log("Passenger ID:", passengerId);
-    console.log("Ride Driver ID:", rideDriverId);
-
-    if (passengerId === rideDriverId) {
-      alert("🚫 Driver can't book their own ride!");
-
-      return; // stop booking
-    }
-    const rideId = request.id; // or this.ride.id depending on your object
-    console.log(rideId)
-
-    const seatsBooked = request.seatsBooked
-    console.log(seatsBooked)
-
-    const bookingId=request.bookingId;
-
-
-    const url = `${environment.apiUrl}/approve-ride/${bookingId}`;
-
-  const params = new HttpParams()
-    .set('rideId', rideId)
-    .set('passengerId', passengerId)
-    .set('seatsBooked', seatsBooked);
-
-    this.loading = true;
-   
-    this.http.post(url, null, { params }).subscribe({
-      next: (res: any) => {
-        console.log(res)
-        if (res.result === 'Success') {
-          console.log('🎉', res.message);
-          this.loading = false;
-          
-          // this.showPopup('Ride booked successfully!', 'success');
-          alert("Ride booked Successfully")
-
-          this.router.navigate(['/home']);
-        } else {
-          console.log(res.result)
-          alert(res.message)
-          // this.errorMessage = res.message || 'Booking failed. Please try again.';
-
+    // Both operations use the requested passenger ID and ride ID, never the signed-in driver ID.
+    let params = new HttpParams().set('rideId', request.id).set('passengerId', request.passengerID);
+    if (action === 'approve') params = params.set('seatsBooked', request.seatsBooked);
+    this.workingId = request.bookingId;
+    this.workingAction = action;
+    this.http.post<DecisionResponse>(`${environment.apiUrl}/${action}-ride/${request.bookingId}`, null, { params })
+      .pipe(takeUntil(this.destroy$)).subscribe({
+        next: response => {
+          this.workingId = null;
+          this.workingAction = null;
+          if (response.result === 'Success') {
+            this.pendingRequests = this.pendingRequests.filter(item => item.bookingId !== request.bookingId);
+            const name = request.passengerName || 'The passenger';
+            this.toast.show(action === 'approve' ? 'success' : 'info',
+              action === 'approve' ? 'Booking request approved' : 'Booking request declined',
+              action === 'approve'
+                ? `${name} has ${request.seatsBooked} confirmed ${request.seatsBooked === 1 ? 'seat' : 'seats'} on your ride.`
+                : `${name}'s request was declined. No seats were reserved.`);
+            this.fetchPendingRequests();
+          } else {
+            this.toast.show('error', action === 'approve' ? 'Approval unsuccessful' : 'Could not decline request',
+              response.message || 'Please refresh and try again.');
+          }
+        },
+        error: err => {
+          this.workingId = null;
+          this.workingAction = null;
+          if (err.status !== 401) this.toast.show('error', action === 'approve' ? 'Approval unsuccessful' : 'Could not decline request',
+            err?.error?.message || 'Check your connection and refresh before trying again.');
         }
-        this.loading = false;
-      },
-      error: (err) => {
-        console.error('Error booking ride:', err);
-        alert('Failed to book the ride. Please try again.');
-        this.loading = false;
-      }
-    });
-  
-
-
+      });
   }
-
-
-
 }

@@ -1,0 +1,53 @@
+<section class="journey-page workspace-page">
+  <header class="workspace-page__heading">
+    <div><h1>{{ title }}</h1><p class="workspace-page__description">{{ mode === 'chat' ? 'Private communication for your confirmed booking.' : 'Location is visible only to the driver and confirmed passengers during the trip.' }}</p></div>
+    <a *ngIf="mode !== 'chat'" class="button button--secondary" [routerLink]="backRoute">Back to trip</a>
+    <a *ngIf="mode === 'chat'" class="button button--secondary" [routerLink]="ownDriverConversation ? ['/my-publish-rides'] : ['/my-rides']">Back to rides</a>
+  </header>
+
+  <p *ngIf="loading" class="journey-status" role="status">Loading journey…</p>
+  <p *ngIf="error" class="journey-error" role="alert">{{ error }} <button type="button" (click)="refresh()">Retry</button></p>
+  <p *ngIf="actionError" class="journey-error" role="alert">{{ actionError }}</p>
+
+  <article *ngIf="mode === 'chat' && !loading && otherName && !error" class="journey-card chat-card">
+    <div class="chat-person"><span class="chat-avatar" aria-hidden="true">{{ otherName.charAt(0).toUpperCase() }}</span><div><h2>{{ otherName }}</h2><span>Booking #{{ id }} · {{ canSend ? 'Confirmed conversation' : 'Read-only history' }}</span></div></div>
+    <div #messageList class="message-list" aria-label="Conversation" role="log">
+      <button *ngIf="cursor !== null" type="button" class="chat-older" [disabled]="olderLoading" (click)="loadOlder()">{{ olderLoading ? 'Loading…' : 'Load earlier messages' }}</button>
+      <p *ngIf="!messages.length" class="chat-empty">No messages yet. Coordinate pickup, luggage or arrival details here.</p>
+      <div *ngFor="let message of messages; trackBy: trackByMessage" class="message-row" [class.mine]="message.mine">
+        <div class="message-bubble"><span>{{ message.mine ? 'You' : otherName }}</span><p>{{ message.text }}</p><time [attr.datetime]="message.createdAt">{{ message.createdAt | date:'dd MMM, h:mm a' }}</time></div>
+      </div>
+    </div>
+    <form *ngIf="canSend" class="composer" (ngSubmit)="send()">
+      <label for="trip-message">Message</label><textarea id="trip-message" name="message" maxlength="1000" rows="3" [(ngModel)]="draft" [disabled]="sending" placeholder="Write a message"></textarea>
+      <div class="composer-footer"><span>{{ draft.length }}/1000 · Never share OTPs or passwords.</span><button class="button button--primary" type="submit" [disabled]="sending || !draft.trim()">{{ sending ? 'Sending…' : 'Send message' }}</button></div>
+    </form>
+    <p *ngIf="!canSend" class="journey-status">This completed trip's conversation is read-only.</p>
+  </article>
+
+  <ng-container *ngIf="mode !== 'chat' && track as trip">
+    <article class="journey-card">
+      <div class="route-head"><div><span class="route-label">Journey</span><h2>{{ trip.from }} → {{ trip.to }}</h2></div><span class="route-state">{{ trip.status === 'ONGOING' ? 'In progress' : trip.status === 'COMPLETED' ? 'Completed' : trip.status === 'CANCELLED' ? 'Cancelled' : 'Scheduled' }}</span></div>
+      <div *ngIf="markers.length" class="route-plot" role="img" aria-label="Straight-line route preview with departure, destination and current vehicle markers when available">
+        <div *ngIf="segment as line" class="route-line" [style.left.%]="line.left" [style.top.%]="line.top" [style.width.%]="line.width" [style.transform]="'rotate(' + line.angle + 'deg)'"></div>
+        <div *ngFor="let marker of markers" class="plot-marker" [class.vehicle]="marker.kind === 'vehicle'" [style.left.%]="marker.x" [style.top.%]="marker.y"><i></i><span>{{ marker.label }}</span></div>
+      </div>
+      <p class="journey-caption" *ngIf="markers.length">Straight-line preview, not a road map. Markers are approximate.</p>
+      <div *ngIf="trip.location as fix" class="tracking-stats">
+        <div><span>GPS received</span><strong>{{ fix.updatedAt | date:'h:mm:ss a' }}</strong><small>Accuracy approx. {{ fix.accuracyM | number:'1.0-0' }} m</small></div>
+        <div><span>Straight-line remaining</span><strong>{{ trip.remainingKm != null ? (trip.remainingKm | number:'1.1-1') + ' km' : 'Unavailable' }}</strong><small>Requires a mapped destination</small></div>
+        <div><span>Estimated remaining time</span><strong>{{ trip.estimatedMinutes != null ? trip.estimatedMinutes + ' min' : 'Unavailable' }}</strong><small>Current-speed estimate; not road ETA</small></div>
+      </div>
+      <p *ngIf="!trip.location" class="journey-status">{{ trip.status === 'ONGOING' ? 'Waiting for a fresh location from the driver.' : 'Live location is available only while the trip is ongoing.' }}</p>
+      <a *ngIf="mapLink as link" [href]="link" class="map-link" target="_blank" rel="noopener noreferrer">Open current location in OpenStreetMap ↗</a>
+      <p *ngIf="mapLink" class="journey-caption">Opening the external map sends the displayed coordinates to that map provider.</p>
+    </article>
+    <article *ngIf="mode === 'driver' && trip.status === 'ONGOING'" class="journey-card">
+      <h2>Location sharing</h2>
+      <p>Share GPS from this device only with passengers confirmed on this ongoing ride. Keep this page open in the foreground. Sharing stops when you leave, hide the page, stop it, or complete the trip. Do not operate the device while driving.</p>
+      <label *ngIf="!sharing && !starting" class="share-consent"><input type="checkbox" [(ngModel)]="consent"> I agree to share the live location of this device for this trip.</label>
+      <button *ngIf="!sharing" class="button button--primary" type="button" [disabled]="!consent || starting" (click)="startSharing()">{{ starting ? 'Starting…' : 'Start sharing GPS' }}</button>
+      <div *ngIf="sharing" class="sharing-active"><span><i></i> Sharing location</span><button class="button button--secondary" type="button" (click)="stopSharing()">Stop sharing</button></div>
+    </article>
+  </ng-container>
+</section>

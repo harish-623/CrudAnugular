@@ -127,6 +127,8 @@
         </div>
 
         <footer class="booking-card-footer">
+          <a *ngIf="statusKey(ride) === 'BOOKED' || statusKey(ride) === 'IN_PROGRESS' || statusKey(ride) === 'COMPLETED'" class="button secondary-button" [routerLink]="['/journey/chat', ride.bookingId]">Message driver</a>
+          <a *ngIf="statusKey(ride) === 'BOOKED' || statusKey(ride) === 'IN_PROGRESS'" class="button secondary-button" [routerLink]="['/journey/track', ride.bookingId]">Track trip</a>
           <span class="booked-date">{{ bookedLabel(ride) ? 'Booked ' + bookedLabel(ride) : 'Booking details' }}</span>
           <button *ngIf="canManage(ride) && confirmingId !== '' + ride.bookingId" type="button" class="cancel-button" [disabled]="!!cancellingId" (click)="askCancel(ride)">
             {{ cancellingId === '' + ride.bookingId ? 'Cancelling…' : 'Cancel ride' }}

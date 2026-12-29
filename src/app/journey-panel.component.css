@@ -1,0 +1,44 @@
+:host { display: block; color: #193c34; }
+.journey-page { max-width: 900px; margin: 0 auto; padding: 36px 20px 90px; }
+.journey-card { padding: clamp(16px,3vw,28px); background: #fff; border: 1px solid #dbe6e0; border-radius: 20px; box-shadow: 0 10px 30px #173d3010; margin: 18px 0; }
+.journey-card h2 { font-size: 1.25rem; margin: 0 0 .4rem; line-height: 1.35; overflow-wrap: anywhere; }
+.journey-card p { color: #526b61; line-height: 1.55; }
+.journey-status { background: #edf5f0; border-radius: 10px; padding: 14px; color: #365f50; margin: 12px 0; }
+.journey-error { padding: 14px; background: #fbeceb; border: 1px solid #f0d3d0; color: #a74338; border-radius: 10px; }
+.journey-error button, .chat-older { border: 0; background: transparent; color: #126454; text-decoration: underline; font-weight: 600; }
+.chat-person { display: flex; gap: 12px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #e4ebe7; }
+.chat-avatar { display: grid; place-items: center; color: #19654f; background: #e4f0e7; width: 48px; height: 48px; border-radius: 50%; font-weight: 800; font-size: 1.25rem; flex: 0 0 48px; }
+.chat-person span:not(.chat-avatar), .route-label { color: #657b70; font-size: .85rem; }
+.message-list { min-height: 210px; max-height: 52vh; overflow: auto; display: flex; flex-direction: column; gap: 13px; padding: 20px 2px; }
+.chat-empty { text-align: center; margin: auto; font-size: .95rem; padding: 24px; }
+.message-row { display: flex; justify-content: flex-start; }
+.message-row.mine { justify-content: flex-end; }
+.message-bubble { border-radius: 16px 16px 16px 5px; background: #f0f4f1; padding: 10px 14px; max-width: 83%; min-width: 100px; }
+.mine .message-bubble { background: #dff0e3; border-radius: 16px 16px 5px 16px; }
+.message-bubble p { margin: .25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #153a30; }
+.message-bubble span, .message-bubble time { display: block; color: #63796f; font-size: .75rem; }
+.message-bubble time { text-align: right; }
+.composer { border-top: 1px solid #e4ebe7; padding-top: 14px; }
+.composer label { display: block; font-weight: 600; margin-bottom: 6px; }
+.composer textarea { display:block; width:100%; padding: 12px; border: 1px solid #cbdad1; border-radius: 10px; font: inherit; color: #193c34; resize: vertical; }
+.composer textarea:focus { outline: 2px solid #2b806b; outline-offset: 2px; }
+.composer-footer, .route-head, .sharing-active { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap:12px; margin-top: 12px; }
+.composer-footer span, .journey-caption { color: #688174; font-size:.83rem; }
+.route-state { background: #deeee5; color: #18674d; border-radius: 99px; padding: 6px 12px; font-weight: 650; font-size: .83rem; flex-shrink: 0; }
+.route-plot { aspect-ratio: 2/1; max-height: 380px; position: relative; border-radius: 15px; background-color: #edf3ee; background-image: linear-gradient(#cbded044 1px, transparent 1px), linear-gradient(90deg, #cbded044 1px, transparent 1px); background-size: 26px 26px; margin: 18px 0 7px; overflow: hidden; }
+.route-line { position: absolute; height: 2px; border-top: 2px dashed #42947d; transform-origin: left center; }
+.plot-marker { position: absolute; transform: translate(-50%,-50%); display: grid; place-items: center; gap: 3px; }
+.plot-marker i { display: block; width: 13px; height: 13px; border: 2px solid #fff; box-shadow: 0 0 0 1px #477c66; background: #477c66; border-radius: 50%; }
+.plot-marker.vehicle i { background: #c47a28; box-shadow: 0 0 0 4px #ffb45866; }
+.plot-marker span { position: absolute; top: 16px; white-space: nowrap; color: #244b3a; font-weight: 650; background: #ffffffdd; padding: 2px 5px; border-radius: 4px; font-size:.75rem; }
+.tracking-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; margin: 16px 0; }
+.tracking-stats div { display: grid; gap: 5px; border-radius: 10px; padding: 14px; background: #f3f7f4; }
+.tracking-stats span, .tracking-stats small { font-size: .82rem; color: #657e71; }
+.tracking-stats strong { font-size:1.15rem; }
+.map-link { color:#156b54; display:inline-block; font-weight:650; margin: 5px 0; }
+.share-consent { display: flex; align-items: flex-start; gap: 9px; font-weight: 550; margin: 18px 0; }
+.share-consent input { margin-top: 4px; accent-color: #166b55; }
+.sharing-active { padding: 12px; background: #e0f1e6; border-radius: 12px; }
+.sharing-active span { display: flex; align-items:center; gap: 8px; font-weight: 650; }
+.sharing-active i { width: 10px; height: 10px; border-radius: 50%; background: #20864b; }
+@media(max-width:560px) { .journey-page{padding: 20px 12px 90px;} .message-bubble{max-width: 90%;} .composer-footer .button { width:100%; } .route-plot { min-height: 150px; } }

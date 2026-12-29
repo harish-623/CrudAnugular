@@ -1,3 +1,4 @@
+import { PlaceCoordinates, routeCoordinates } from '../place-picker.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Subject, takeUntil } from 'rxjs';
@@ -14,6 +15,8 @@ type EligibilityState = 'checking' | 'eligible' | 'verification-required' | 'sig
   styleUrls: ['./publish-ride.component.css']
 })
 export class PublishRideComponent implements OnInit, OnDestroy {
+  fromCoordinates: PlaceCoordinates | null = null;
+  toCoordinates: PlaceCoordinates | null = null;
   leavingFrom = '';
   goingTo = '';
   date = '';
@@ -108,6 +111,7 @@ export class PublishRideComponent implements OnInit, OnDestroy {
     }
 
     const payload = {
+      ...routeCoordinates(this.fromCoordinates, this.toCoordinates),
       fromLocation: this.leavingFrom.trim(),
       toLocation: this.goingTo.trim(),
       rideDate: this.date,

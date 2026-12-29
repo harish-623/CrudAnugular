@@ -178,6 +178,10 @@ export class NotificationCenterComponent implements OnInit, OnDestroy {
 
   go(item: InboxItem): void {
     this.close();
+    if (['PASSENGER_MESSAGE', 'DRIVER_MESSAGE'].includes(item.event) && item.bookingId && Number.isSafeInteger(item.bookingId)) {
+      this.router.navigate(['/journey/chat', item.bookingId], item.event === 'PASSENGER_MESSAGE' ? { queryParams: { from: 'driver' } } : {});
+      return;
+    }
     // Only fixed internal destinations are supported, never server-supplied URLs.
     switch (item.destination) {
       case 'DRIVER_REQUESTS': this.router.navigate(['/approve-request']); break;

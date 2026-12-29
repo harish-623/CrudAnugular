@@ -24,6 +24,9 @@ import { SupportChatComponent } from './support-chat/support-chat.component';
 
 
 const routes: Routes = [
+  { path: 'journey/chat/:id', loadComponent: () => import('./journey-panel.component').then(m => m.JourneyPanelComponent), data: { mode: 'chat' } },
+  { path: 'journey/track/:id', loadComponent: () => import('./journey-panel.component').then(m => m.JourneyPanelComponent), data: { mode: 'passenger' } },
+  { path: 'journey/share/:id', loadComponent: () => import('./journey-panel.component').then(m => m.JourneyPanelComponent), data: { mode: 'driver' } },
   { path: '', redirectTo: '/home', pathMatch: 'full' },
    // Redirect to login
   { path: 'login', component: LoginComponent },

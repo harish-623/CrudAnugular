@@ -1,0 +1,56 @@
+<button #bell class="notification-bell" type="button" (click)="toggle()"
+  [attr.aria-label]="unreadCount ? 'Notifications, ' + unreadCount + ' unread' : 'Notifications'"
+  [attr.aria-expanded]="isOpen" aria-controls="notification-panel">
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-2.5 7-2.5 9h17C20.5 15 18 15 18 8Z"/>
+    <path d="M10 20a2 2 0 0 0 4 0"/>
+  </svg>
+  <span *ngIf="unreadCount" class="notification-count" aria-hidden="true">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+</button>
+
+<section *ngIf="isOpen" id="notification-panel" class="notification-panel" aria-labelledby="notification-heading">
+  <header class="inbox-heading">
+    <div>
+      <h2 id="notification-heading">Notifications</h2>
+      <p aria-live="polite">{{ unreadCount }} unread</p>
+    </div>
+    <button type="button" class="inbox-close" aria-label="Close notifications" (click)="close(true)">×</button>
+  </header>
+  <div class="inbox-toolbar">
+    <button type="button" (click)="newest()" [disabled]="!olderPage || changing">Newest</button>
+    <button type="button" (click)="markAll()" [disabled]="!unreadCount || olderPage || changing || loading">Mark all as read</button>
+  </div>
+  <div class="inbox-scroll" [attr.aria-busy]="loading">
+    <div *ngIf="error" class="inbox-error" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" (click)="refreshPage()">Retry</button>
+    </div>
+    <p *ngIf="loading" class="inbox-empty" role="status">Loading notifications…</p>
+    <div *ngIf="!loading && !items.length && !error" class="inbox-empty">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-2.5 7-2.5 9h17C20.5 15 18 15 18 8ZM10 20a2 2 0 0 0 4 0"/></svg>
+      <strong>You're all caught up</strong>
+      <span>Booking, trip and account updates will appear here.</span>
+    </div>
+    <ul *ngIf="items.length" class="inbox-list">
+      <li *ngFor="let item of items; trackBy: trackItem" [class.unread]="!item.readAt">
+        <span class="inbox-dot" [class.inbox-dot--read]="item.readAt" aria-hidden="true"></span>
+        <div class="inbox-body">
+          <div class="inbox-item-heading">
+            <strong>{{ item.title }}</strong>
+            <time [attr.datetime]="item.createdAt">{{ item.createdAt | date:'MMM d, h:mm a' }}</time>
+          </div>
+          <p>{{ item.message }}</p>
+          <div class="inbox-actions">
+            <span *ngIf="item.bookingId" class="inbox-reference">Booking #{{ item.bookingId }}</span>
+            <span *ngIf="!item.bookingId && item.rideId" class="inbox-reference">Ride #{{ item.rideId }}</span>
+            <button type="button" (click)="markRead(item, true)" [disabled]="changing">View</button>
+            <button *ngIf="!item.readAt" type="button" (click)="markRead(item)" [disabled]="changing" [attr.aria-label]="'Mark ' + item.title + ' as read'">Mark read</button>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </div>
+  <footer *ngIf="nextBefore" class="inbox-footer">
+    <button type="button" (click)="older()" [disabled]="changing || loading">Older notifications</button>
+  </footer>
+</section>

@@ -1,3 +1,4 @@
+import { NotificationCenterComponent } from './notification-center.component';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Router } from '@angular/router';
@@ -14,7 +15,7 @@ describe('AppComponent', () => {
     localStorage.clear();
     loggedIn = new BehaviorSubject(false);
     TestBed.configureTestingModule({
-    imports: [RouterTestingModule, HttpClientTestingModule, FloatingSupportComponent, BookingToastComponent],
+    imports: [RouterTestingModule, HttpClientTestingModule, FloatingSupportComponent, BookingToastComponent, NotificationCenterComponent],
     declarations: [AppComponent],
     providers: [{
       provide: AuthService,
@@ -52,6 +53,7 @@ describe('AppComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand__wordmark')?.textContent).toContain('VyroPool');
     expect(compiled.querySelector('a[href="/publish-ride"]')).toBeNull();
+    expect(compiled.querySelector('app-notification-center')).toBeNull();
     expect(compiled.querySelector('nav a[href="/login"]')?.textContent).toContain('Sign in');
   });
 
@@ -87,6 +89,7 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('.site-header--traveler')).not.toBeNull();
+    expect(root.querySelector('app-notification-center')).not.toBeNull();
     expect(root.querySelector('nav a[href="/admin/driver-verification"]')).toBeNull();
     expect(root.querySelector('.traveler-actions .publish-nav')?.textContent).toContain('Publish ride');
     const driving = root.querySelector('#driving-trigger') as HTMLButtonElement;

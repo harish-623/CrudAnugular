@@ -1,5 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Subject, takeUntil } from 'rxjs';
+import { BookingToastService } from '../booking-toast.component';
 import { environment } from 'src/environments/environment';
 
 type DriverApplicationStatus = 'NOT_SUBMITTED' | 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -11,7 +13,7 @@ type EligibilityState = 'checking' | 'eligible' | 'verification-required' | 'sig
   templateUrl: './publish-ride.component.html',
   styleUrls: ['./publish-ride.component.css']
 })
-export class PublishRideComponent implements OnInit {
+export class PublishRideComponent implements OnInit, OnDestroy {
   leavingFrom = '';
   goingTo = '';
   date = '';
@@ -32,7 +34,10 @@ export class PublishRideComponent implements OnInit {
   errorMessage: string | null = null;
   readonly seatOptions = [1, 2, 3, 4, 5, 6, 7];
 
-  constructor(private http: HttpClient) {}
+  private readonly destroy$ = new Subject<void>();
+  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+
+  constructor(private http: HttpClient, private toast: BookingToastService) {}
 
   ngOnInit(): void {
     // The service uses India Standard Time for ride departures.
@@ -57,7 +62,7 @@ export class PublishRideComponent implements OnInit {
     }
     this.eligibility = 'checking';
     this.errorMessage = null;
-    this.http.get<{ eligible: boolean; status?: DriverApplicationStatus; hasDocument?: boolean; rejectionReason?: string | null }>(`${environment.apiUrl}/eligible/${id}`).subscribe({
+    this.http.get<{ eligible: boolean; status?: DriverApplicationStatus; hasDocument?: boolean; rejectionReason?: string | null }>(`${environment.apiUrl}/eligible/${id}`).pipe(takeUntil(this.destroy$)).subscribe({
       next: result => {
         this.applicationStatus = result.status;
         this.hasDocument = result.hasDocument === true;
@@ -114,9 +119,10 @@ export class PublishRideComponent implements OnInit {
       instantBooking: this.instantBooking
     };
     this.loading = true;
-    this.http.post(`${environment.apiUrl}/publish/${id}`, payload).subscribe({
+    this.http.post(`${environment.apiUrl}/publish/${id}`, payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
+        this.toast.show('success', 'Ride published', 'Your ride is now visible to passengers.');
         this.successMessage = `Ride published! ${this.passengerLimit} ${this.passengerLimit === 1 ? 'seat is' : 'seats are'} now available for passengers to ${this.instantBooking ? 'book' : 'request'}.`;
       },
       error: (err: HttpErrorResponse) => {

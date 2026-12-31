@@ -1,7 +1,8 @@
+import { PageRefresh, sameData } from './page-refresh';
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Subscription } from 'rxjs';
+import { Subscription, Subject } from 'rxjs';
 import { environment } from '../environments/environment';
 
 export interface RideReview { rating: number; feedback: string; createdAt?: string; }
@@ -50,7 +51,10 @@ interface RatingSummary { averageRating: number | null; reviewCount: number; rev
     article p { margin-top:.35rem; }
   `]
 })
-export class DriverRatingsComponent implements OnChanges, OnDestroy {
+export class DriverRatingsComponent implements OnChanges, OnInit, OnDestroy {
+  private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
+  ngOnInit(): void { this.live.watch(this.destroy$, () => { if (!this.loading) this.load(true); }); }
   @Input() driverId: number | string | null = null;
   @Input() heading = 'Driver ratings';
   summary?: RatingSummary;
@@ -60,18 +64,17 @@ export class DriverRatingsComponent implements OnChanges, OnDestroy {
 
   constructor(private http: HttpClient) {}
   ngOnChanges(): void { this.load(); }
-  ngOnDestroy(): void { this.request?.unsubscribe(); }
+  ngOnDestroy(): void { this.request?.unsubscribe(); this.destroy$.next(); this.destroy$.complete(); }
 
-  load(): void {
+  load(silent = false): void {
     this.request?.unsubscribe();
-    this.summary = undefined;
-    this.failed = false;
+    if (!silent) { this.summary = undefined; this.failed = false; }
     const id = Number(this.driverId);
     if (!Number.isSafeInteger(id) || id <= 0) { this.loading = false; this.failed = true; return; }
-    this.loading = true;
-    this.request = this.http.get<RatingSummary>(`${environment.apiUrl}/ratings/drivers/${id}`).subscribe({
-      next: summary => { this.summary = summary; this.loading = false; },
-      error: () => { this.failed = true; this.loading = false; }
+    if (!silent) this.loading = true;
+    this.request = this.live.track(this.http.get<RatingSummary>(`${environment.apiUrl}/ratings/drivers/${id}`)).subscribe({
+      next: summary => { this.summary = sameData(this.summary, summary); this.failed = false; this.loading = false; },
+      error: () => { if (!silent) this.failed = true; this.loading = false; }
     });
   }
 }

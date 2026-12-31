@@ -1,3 +1,4 @@
+import { PageRefresh, sameData } from '../page-refresh';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Subject, takeUntil } from 'rxjs';
@@ -34,6 +35,7 @@ export class ApproveRequestComponent implements OnInit, OnDestroy {
   workingId: number | null = null;
   workingAction: 'approve' | 'reject' | null = null;
   private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
 
   constructor(private http: HttpClient, private toast: BookingToastService) {}
 
@@ -44,26 +46,27 @@ export class ApproveRequestComponent implements OnInit, OnDestroy {
       return;
     }
     this.fetchPendingRequests();
+    this.live.watch(this.destroy$, () => this.fetchPendingRequests(true));
   }
 
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
-  fetchPendingRequests(): void {
-    if (!this.driverId || this.loading || this.workingId !== null) return;
-    this.loading = true;
-    this.loadError = '';
-    this.http.get<PendingResponse>(`${environment.apiUrl}/${this.driverId}/pending-bookings`)
+  fetchPendingRequests(silent = false): void {
+    if (!this.driverId || this.loading || this.live.busy || this.workingId !== null) return;
+    if (!silent) { this.loading = true; this.loadError = ''; }
+    this.live.track(this.http.get<PendingResponse>(`${environment.apiUrl}/${this.driverId}/pending-bookings`))
       .pipe(takeUntil(this.destroy$)).subscribe({
         next: response => {
           this.loading = false;
           if (response.success && Array.isArray(response.rides)) {
-            this.pendingRequests = response.rides;
+            this.loadError = '';
+            this.pendingRequests = sameData(this.pendingRequests, response.rides);
             this.noResultsMessage = this.pendingRequests.length ? '' : 'New booking requests will show up here.';
-          } else {
+          } else if (!silent) {
             this.loadError = response.message || 'Unable to load booking requests. Please try again.';
           }
         },
-        error: () => { this.loading = false; this.loadError = 'Unable to load booking requests. Please try again.'; }
+        error: () => { this.loading = false; if (!silent) this.loadError = 'Unable to load booking requests. Please try again.'; }
       });
   }
 
@@ -71,7 +74,7 @@ export class ApproveRequestComponent implements OnInit, OnDestroy {
   rejectRequest(request: BookingRequest): void { this.decide(request, 'reject'); }
 
   private decide(request: BookingRequest, action: 'approve' | 'reject'): void {
-    if (this.loading || this.loadError || this.workingId !== null || request.status.toUpperCase() !== 'PENDING') return;
+    if (this.loading || this.live.busy || this.loadError || this.workingId !== null || request.status.toUpperCase() !== 'PENDING') return;
     if (![request.id, request.bookingId, request.passengerID, request.seatsBooked].every(value => Number.isSafeInteger(value) && value > 0)) {
       this.toast.show('error', 'Invalid booking request', 'Refresh your requests and try again.');
       return;

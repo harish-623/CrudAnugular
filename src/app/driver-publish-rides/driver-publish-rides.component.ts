@@ -1,3 +1,4 @@
+import { PageRefresh, sameData } from '../page-refresh';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -23,6 +24,7 @@ export class DriverPublishRidesComponent implements OnDestroy {
   @ViewChild('cancelDialog') cancelDialog?: ElementRef<HTMLDialogElement>;
   pendingCancellation: { rideId: number; fromLocation?: string; toLocation?: string; rideDate?: string; rideTime?: string } | null = null;
   private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
 
   ngOnDestroy(): void {
     this.closeCancellation();
@@ -45,25 +47,29 @@ export class DriverPublishRidesComponent implements OnDestroy {
         this.loading = false;
       }
     });
+    this.live.watch(this.destroy$, () => {
+      if (this.driverId && !this.loading && !this.pendingCancellation) this.fetchDriverRides(this.driverId, true);
+    });
   }
 
-  fetchDriverRides(driverId: number): void {
+  fetchDriverRides(driverId: number, silent = false): void {
+    if (this.live.busy) return;
     const apiUrl = `${environment.apiUrl}/driver/${driverId}`;
 
-    this.http.get<{ result: string; rideCount: number; rides: any[]; message: string }>(apiUrl).pipe(takeUntil(this.destroy$)).subscribe({
+    this.live.track(this.http.get<{ result: string; rideCount: number; rides: any[]; message: string }>(apiUrl)).pipe(takeUntil(this.destroy$)).subscribe({
       next: (response: { result: string; rideCount: number; rides: any[]; message: string }) => {
         if (response.result === 'Success') {
           this.rideCount = response.rideCount || 0;
 
           if (response.rideCount > 0 && response.rides && response.rides.length > 0) {
-            this.rides = response.rides;
+            this.rides = sameData(this.rides, response.rides);
 
             this.noResultsMessage = '';
           } else {
             this.noResultsMessage = response.message || 'No rides found.';
             this.rides = [];
           }
-        } else {
+        } else if (!silent) {
           this.noResultsMessage = 'No rides found';
         }
 
@@ -71,7 +77,7 @@ export class DriverPublishRidesComponent implements OnDestroy {
 
       },
       error: (error) => {
-        this.noResultsMessage = 'Error fetching driver rides.';
+        if (!silent) this.noResultsMessage = 'Error fetching driver rides.';
         this.loading = false;
       }
     });
@@ -84,7 +90,7 @@ export class DriverPublishRidesComponent implements OnDestroy {
   }
 
   cancelRide(rideId: number): void {
-    if (this.loading || this.pendingCancellation || !this.cancelDialog) return;
+    if (this.loading || this.live.busy || this.pendingCancellation || !this.cancelDialog) return;
     const ride = this.rides.find(item => item.rideId === rideId && item.status === 'ACTIVE');
     if (!ride) return;
     this.pendingCancellation = ride;
@@ -109,7 +115,7 @@ export class DriverPublishRidesComponent implements OnDestroy {
 
   confirmCancellation(): void {
     const rideId = this.pendingCancellation?.rideId;
-    if (!rideId || this.loading || !this.cancelDialog?.nativeElement.open) return;
+    if (!rideId || this.loading || this.live.busy || !this.cancelDialog?.nativeElement.open) return;
     this.closeCancellation();
     if (!this.rides.some(ride => ride.rideId === rideId && ride.status === 'ACTIVE')) {
       this.toast.show('error', 'Unable to cancel ride', 'This ride is no longer scheduled. Refresh to see its latest status.');

@@ -1,3 +1,4 @@
+import { PageRefresh, sameData } from '../page-refresh';
 
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -22,6 +23,7 @@ export class RideDetailsComponent implements OnDestroy {
   errorMessage: string = '';
   loading: boolean = true;
   private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
   constructor(private route: ActivatedRoute, private http: HttpClient, private router: Router,
@@ -30,22 +32,26 @@ export class RideDetailsComponent implements OnDestroy {
   ngOnInit(): void {
 
     this.rideId = +this.route.snapshot.paramMap.get('id')!;
+    if (!Number.isSafeInteger(this.rideId) || this.rideId <= 0) { this.loading = false; this.errorMessage = 'Invalid ride.'; return; }
     this.getRideDetails();
+    this.live.watch(this.destroy$, () => { if (!this.loading) this.getRideDetails(true); });
   }
 
-  getRideDetails() {
+  getRideDetails(silent = false) {
+    if (this.live.busy || !Number.isSafeInteger(this.rideId) || this.rideId <= 0) return;
 
     const url = `${environment.apiUrl}/${this.rideId}`
 
-    this.http.get<any>(url)
+    this.live.track(this.http.get<any>(url))
       .pipe(takeUntil(this.destroy$)).subscribe(
         (response) => {
           this.loading = false;
-          this.ride = response;
+          if (!this.ride) this.errorMessage = '';
+          this.ride = sameData(this.ride, response);
         },
         (error) => {
           this.loading = false;
-          this.errorMessage = 'Unable to load this ride. Please return to search and try again.';
+          if (!silent) this.errorMessage = 'Unable to load this ride. Please return to search and try again.';
 
         }
       );
@@ -65,7 +71,7 @@ export class RideDetailsComponent implements OnDestroy {
 
   bookRide() {
 
-    if (!this.ride || this.loading || this.ride.status !== 'ACTIVE') return;
+    if (!this.ride || this.loading || this.live.busy || this.ride.status !== 'ACTIVE') return;
     this.errorMessage = '';
 
     const passengerId = Number(localStorage.getItem('driverId')); 

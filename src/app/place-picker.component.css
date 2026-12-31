@@ -1,14 +1,15 @@
 :host { display: block; min-width: 0; }
 .place-picker { position: relative; min-width: 0; }
-.place-field { display: flex; align-items: stretch; min-width: 0; border: 1px solid #d6ded9; border-radius: 12px; background: #fff; overflow: hidden; min-height: 54px; }
+.place-field { display: flex; align-items: stretch; min-width: 0; border: 1px solid #d6ded9; border-radius: var(--place-control-radius, 12px); background: #fff; overflow: hidden; height: var(--place-control-height, auto); min-height: var(--place-control-height, 54px); }
 .place-field:focus-within { border-color: #196955; box-shadow: 0 0 0 3px rgba(25,105,85,.12); }
-.place-input { min-width: 0; width: 100%; padding: 12px; color: #172c25; font: inherit; border: 0; background: transparent; outline: none; }
+.place-input { min-width: 0; width: 100%; padding: 0 12px; color: #172c25; font: inherit; border: 0; background: transparent; outline: none; }
 .place-input::placeholder { color: #697872; opacity: 1; }
 .place-search { flex-shrink: 0; padding: 0 10px; color: #155c49; font: inherit; font-size: .82rem; font-weight: 700; background: #edf5ef; border: 0; border-left: 1px solid #d6ded9; cursor: pointer; }
 .place-search span { font-size: 1.15rem; }
 .place-search:disabled { cursor: default; opacity: .65; }
 .place-search:focus-visible, .place-results button:focus-visible { outline: 2px solid #196955; outline-offset: -3px; }
-.place-results { position: absolute; z-index: 30; top: calc(100% + 6px); width: 100%; min-width: 0; background: white; color: #21372d; border: 1px solid #d6ded9; border-radius: 12px; box-shadow: 0 10px 32px rgba(17,53,40,.16); overflow: hidden; }
+.place-selection-status { display: block; margin-top: 4px; color: #52665c; font-size: .8rem; line-height: 1.4; overflow-wrap: anywhere; }
+.place-results { position: absolute; z-index: 30; top: calc(var(--place-control-height, 54px) + 6px); width: 100%; min-width: 0; background: white; color: #21372d; border: 1px solid #d6ded9; border-radius: 12px; box-shadow: 0 10px 32px rgba(17,53,40,.16); overflow: hidden; }
 .place-results p { padding: 12px; margin: 0; font-size: .85rem; }
 .place-results ul { list-style: none; padding: 0; margin: 0; max-height: 260px; overflow-y: auto; }
 .place-results li + li { border-top: 1px solid #e8ede9; }

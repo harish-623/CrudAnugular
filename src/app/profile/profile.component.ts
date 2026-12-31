@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { PageRefresh } from '../page-refresh';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -9,7 +11,11 @@ import { environment } from 'src/environments/environment';
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.css']
 })
-export class ProfileComponent implements OnInit {
+export class ProfileComponent implements OnInit, OnDestroy {
+  private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
+  private profileId = '';
+  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
 
   user: any = {};
@@ -30,18 +36,21 @@ export class ProfileComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
-      const username = params['driverId'];
-      const driverIdParam = localStorage.getItem("driverId")
+    this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const username = localStorage.getItem('driverId') || params['driverId'];
       if (username) {
-        console.log('Username received:', username);
+        this.profileId = username;
         this.fetchUserProfile(username);
         // this.loadUserImage();
 
 
       } else {
         this.noResultsMessage = 'No username provided.';
+        this.loading = false;
       }
+    });
+    this.live.watch(this.destroy$, () => {
+      if (this.profileId && !this.loading && !this.isEditable) this.fetchUserProfile(this.profileId, true);
     });
   }
 
@@ -59,6 +68,7 @@ export class ProfileComponent implements OnInit {
   }
 
   uploadImage() {
+    if (this.loading) return;
 
     if (!this.selectedFile) {
       alert('Please select an image first!');
@@ -77,7 +87,7 @@ export class ProfileComponent implements OnInit {
     formData.append('image', this.selectedFile);
 
     this.http.post(`${environment.apiUrl}/user/${userId}/upload-image`, formData)
-      .subscribe({
+      .pipe(takeUntil(this.destroy$)).subscribe({
         next: (res: any) => {
           this.loading = false;
 
@@ -153,6 +163,7 @@ export class ProfileComponent implements OnInit {
   }
 
   updateUser() {
+    if (this.loading || this.live.busy) return;
     const userId = localStorage.getItem('driverId');
     const payload = {
       fullname: this.user.fullname,
@@ -162,14 +173,14 @@ export class ProfileComponent implements OnInit {
       profileImage: this.user.profileImage
     };
     const apiUrl = `${environment.apiUrl}/update/${userId}`;
+    this.loading = true;
     this.http.put(apiUrl, payload)
-      .subscribe({
+      .pipe(takeUntil(this.destroy$)).subscribe({
         next: (res) => {
           this.loading = false;
           this.showSuccess('Profile updated successfully.');
           this.isEditable = false;
-          const username = "";
-          this.fetchUserProfile(username);
+          this.fetchUserProfile(this.profileId);
         },
         error: (err) => {
           console.error("Update failed:", err);
@@ -186,24 +197,23 @@ export class ProfileComponent implements OnInit {
 
 
 
-  fetchUserProfile(id: string): void {
+  fetchUserProfile(id: string, silent = false): void {
+    if (this.live.busy) return;
+    if (!silent) this.loading = true;
     const apiUrl = `${environment.apiUrl}/profileRetrive?id=${id}`;
-    console.log(apiUrl)
-
-
-
-    this.http.get<any[]>(apiUrl).subscribe(
+    this.live.track(this.http.get<any[]>(apiUrl)).pipe(takeUntil(this.destroy$)).subscribe(
       (response) => {
-        console.log('API Response:', response);
+        if (silent && (this.isEditable || this.loading)) return;
+        this.loading = false;
 
         if (response && response.length > 0) {
           const data = response[0];
           this.noResultsMessage = '';
-          console.log('User profile:', this.user);
           this.user = {
             name: data.username,
             age: data.age,
             phone: data.phonenumber,
+            phonenumber: data.phonenumber,
             fullname: data.fullname,
             email: data.email,
             emergencyContact: data.emergencyContact,
@@ -216,12 +226,14 @@ export class ProfileComponent implements OnInit {
             ridesTraveled: 9
           };
 
-        } else {
+        } else if (!silent) {
           this.user = null;
           this.noResultsMessage = 'No profile found for this user.';
         }
       },
       (error) => {
+        if (silent) return;
+        this.loading = false;
         console.error('Error fetching user profile:', error);
         this.noResultsMessage = 'Error fetching user profile.';
       }

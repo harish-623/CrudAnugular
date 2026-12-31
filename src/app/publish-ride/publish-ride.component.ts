@@ -1,3 +1,4 @@
+import { PageRefresh } from '../page-refresh';
 import { PlaceCoordinates, routeCoordinates } from '../place-picker.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -38,6 +39,7 @@ export class PublishRideComponent implements OnInit, OnDestroy {
   readonly seatOptions = [1, 2, 3, 4, 5, 6, 7];
 
   private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
   constructor(private http: HttpClient, private toast: BookingToastService) {}
@@ -50,6 +52,7 @@ export class PublishRideComponent implements OnInit, OnDestroy {
     const part = (type: string) => parts.find(p => p.type === type)?.value;
     this.today = part('year') + '-' + part('month') + '-' + part('day');
     this.checkEligibility();
+    this.live.watch(this.destroy$, () => { if (!this.loading && !this.successMessage) this.checkEligibility(true); });
   }
 
   private get sessionUserId(): number | null {
@@ -57,15 +60,15 @@ export class PublishRideComponent implements OnInit, OnDestroy {
     return localStorage.getItem('token') && Number.isSafeInteger(id) && id > 0 ? id : null;
   }
 
-  checkEligibility(): void {
+  checkEligibility(silent = false): void {
+    if (this.live.busy) return;
     const id = this.sessionUserId;
     if (id === null) {
       this.eligibility = 'sign-in';
       return;
     }
-    this.eligibility = 'checking';
-    this.errorMessage = null;
-    this.http.get<{ eligible: boolean; status?: DriverApplicationStatus; hasDocument?: boolean; rejectionReason?: string | null }>(`${environment.apiUrl}/eligible/${id}`).pipe(takeUntil(this.destroy$)).subscribe({
+    if (!silent) { this.eligibility = 'checking'; this.errorMessage = null; }
+    this.live.track(this.http.get<{ eligible: boolean; status?: DriverApplicationStatus; hasDocument?: boolean; rejectionReason?: string | null }>(`${environment.apiUrl}/eligible/${id}`)).pipe(takeUntil(this.destroy$)).subscribe({
       next: result => {
         this.applicationStatus = result.status;
         this.hasDocument = result.hasDocument === true;
@@ -73,6 +76,7 @@ export class PublishRideComponent implements OnInit, OnDestroy {
         this.eligibility = result.eligible === true ? 'eligible' : 'verification-required';
       },
       error: (err: HttpErrorResponse) => {
+        if (silent && err.status !== 401) return;
         this.eligibility = err.status === 401 ? 'sign-in' : 'error';
         if (err.status !== 401) this.errorMessage = 'Unable to check driver verification. Please try again.';
       }
@@ -80,7 +84,7 @@ export class PublishRideComponent implements OnInit, OnDestroy {
   }
 
   publishRide(): void {
-    if (this.loading || this.successMessage || this.eligibility !== 'eligible') return;
+    if (this.loading || this.live.busy || this.successMessage || this.eligibility !== 'eligible') return;
     const id = this.sessionUserId;
     if (id === null) {
       this.eligibility = 'sign-in';

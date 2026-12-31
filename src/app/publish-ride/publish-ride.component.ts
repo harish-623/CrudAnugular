@@ -2,9 +2,18 @@ import { PageRefresh } from '../page-refresh';
 import { PlaceCoordinates, routeCoordinates } from '../place-picker.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, Subscription, takeUntil } from 'rxjs';
 import { BookingToastService } from '../booking-toast.component';
 import { environment } from 'src/environments/environment';
+
+export interface FareEstimate {
+  distanceKm: number;
+  suggestedFare: number;
+  ratePerKm: number;
+  durationMinutes: number | null;
+  source: 'ROAD' | 'STRAIGHT_LINE';
+  provider: string;
+}
 
 type DriverApplicationStatus = 'NOT_SUBMITTED' | 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -25,6 +34,11 @@ export class PublishRideComponent implements OnInit, OnDestroy {
   passengerLimit = 1;
   carType = '';
   amount: number | null = null;
+  fareEstimate: FareEstimate | null = null;
+  estimatingFare = false;
+  fareEstimateError = '';
+  private fareEdited = false;
+  private fareRequest?: Subscription;
   contactNumber = '';
   instantBooking = false;
 
@@ -40,7 +54,7 @@ export class PublishRideComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
   private readonly live = new PageRefresh();
-  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+  ngOnDestroy(): void { this.fareRequest?.unsubscribe(); this.destroy$.next(); this.destroy$.complete(); }
 
   constructor(private http: HttpClient, private toast: BookingToastService) {}
 
@@ -81,6 +95,53 @@ export class PublishRideComponent implements OnInit, OnDestroy {
         if (err.status !== 401) this.errorMessage = 'Unable to check driver verification. Please try again.';
       }
     });
+  }
+
+  setCoordinates(side: 'from' | 'to', coordinates: PlaceCoordinates | null): void {
+    if (side === 'from') this.fromCoordinates = coordinates;
+    else this.toCoordinates = coordinates;
+    this.refreshFareSuggestion();
+  }
+
+  refreshFareSuggestion(): void {
+    this.fareRequest?.unsubscribe();
+    this.fareEstimate = null;
+    this.fareEstimateError = '';
+    this.estimatingFare = false;
+    if (!this.fareEdited) this.amount = null;
+    if (!this.fromCoordinates || !this.toCoordinates) return;
+    this.estimatingFare = true;
+    this.fareRequest = this.http.post<FareEstimate>(environment.apiUrl + '/places/estimate',
+      routeCoordinates(this.fromCoordinates, this.toCoordinates)).pipe(takeUntil(this.destroy$)).subscribe({
+      next: result => {
+        this.estimatingFare = false;
+        if (!result || !Number.isFinite(result.distanceKm) || result.distanceKm < 0 ||
+            !Number.isFinite(result.suggestedFare) || result.suggestedFare < 1 ||
+            !['ROAD', 'STRAIGHT_LINE'].includes(result.source)) {
+          this.fareEstimateError = 'Could not calculate distance. Enter your fare manually.';
+          return;
+        }
+        this.fareEstimate = result;
+        // Auto-fill an untouched fare, but never overwrite a driver's own entry.
+        if (!this.fareEdited) this.amount = result.suggestedFare;
+      },
+      error: () => {
+        this.estimatingFare = false;
+        this.fareEstimateError = 'Distance estimate unavailable. Retry or enter your fare manually.';
+      }
+    });
+  }
+
+  changeFare(value: number | null): void {
+    this.amount = value;
+    this.fareEdited = true;
+  }
+
+  useSuggestedFare(): void {
+    if (this.fareEstimate) {
+      this.amount = this.fareEstimate.suggestedFare;
+      this.fareEdited = false;
+    }
   }
 
   publishRide(): void {
@@ -148,6 +209,13 @@ export class PublishRideComponent implements OnInit, OnDestroy {
   }
 
   clearForm(): void {
+    this.fareRequest?.unsubscribe();
+    this.fromCoordinates = null;
+    this.toCoordinates = null;
+    this.fareEstimate = null;
+    this.estimatingFare = false;
+    this.fareEstimateError = '';
+    this.fareEdited = false;
     this.leavingFrom = '';
     this.goingTo = '';
     this.date = '';

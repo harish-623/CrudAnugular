@@ -1,7 +1,9 @@
+import { PageRefresh, sameData } from '../page-refresh';
 import { PlaceCoordinates, routeCoordinates } from '../place-picker.component';
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { Subject, Subscription, takeUntil } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -9,7 +11,12 @@ import { environment } from 'src/environments/environment';
   templateUrl: './homepage.component.html',
   styleUrls: ['./homepage.component.css']
 })
-export class HomepageComponent {
+export class HomepageComponent implements OnDestroy {
+  private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
+  private lastSearch?: ReturnType<HomepageComponent['searchPayload']>;
+  private searchRequest?: Subscription;
+  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
 
 
@@ -68,13 +75,16 @@ export class HomepageComponent {
     this.isLoggedIn = !!localStorage.getItem('token');
     this.loading = false;
     if (this.isLoggedIn && this.driverId) this.loadUserImage();
+    this.live.watch(this.destroy$, () => {
+      if (!this.loading && this.lastSearch && JSON.stringify(this.lastSearch) === JSON.stringify(this.searchPayload())) this.runSearch(this.lastSearch, true);
+    });
   }
 
   loadUserImage() {
     const userId = localStorage.getItem("driverId")
 
     const imgApi = `${environment.apiUrl}/user/${userId}/profile-image-base64`
-    this.http.get(imgApi, { responseType: 'text' }).subscribe({
+    this.http.get(imgApi, { responseType: 'text' }).pipe(takeUntil(this.destroy$)).subscribe({
       next: (dataUri) => {
         if (dataUri && dataUri.startsWith("data")) {
           this.imageUrl = dataUri;
@@ -128,9 +138,12 @@ export class HomepageComponent {
       this.showErrorAndRedirect('Enter a valid maximum fare and same-day departure window.');
       return;
     }
-    this.loading = true;
-    this.noResultsMessage = '';
-    const payload = {
+    this.lastSearch = this.searchPayload();
+    this.runSearch(this.lastSearch, false);
+  }
+
+  private searchPayload() {
+    return {
       ...routeCoordinates(this.fromCoordinates, this.toCoordinates),
       ...(this.fromCoordinates && this.toCoordinates && this.flexibleRoute ? { flexibleRoute: true } : {}),
       leavingFrom: this.leavingFrom.trim(),
@@ -144,15 +157,18 @@ export class HomepageComponent {
       ...(this.minDriverRating !== null ? { minDriverRating: this.minDriverRating } : {})
     };
 
-    const apiUrl = `${environment.apiUrl}/search`
+  }
 
-    this.http.post<any[]>(apiUrl, payload)
+  private runSearch(payload: ReturnType<HomepageComponent['searchPayload']>, silent: boolean): void {
+    this.searchRequest?.unsubscribe();
+    if (!silent) { this.loading = true; this.noResultsMessage = ''; }
+    const apiUrl = `${environment.apiUrl}/search`;
+    this.searchRequest = this.live.track(this.http.post<any[]>(apiUrl, payload)).pipe(takeUntil(this.destroy$))
       .subscribe(
         (results) => {
-
-
+          if (silent && JSON.stringify(payload) !== JSON.stringify(this.searchPayload())) return;
           if (Array.isArray(results) && results.length > 0) {
-            this.searchResults = results;
+            this.searchResults = sameData(this.searchResults, results);
             this.noResultsMessage = '';
 
           } else {
@@ -163,6 +179,7 @@ export class HomepageComponent {
           this.loading = false;
         },
         (error) => {
+          if (silent) return;
           console.error('Ride search failed:', error.status);
           this.searchResults = [];
           this.noResultsMessage = 'We could not load rides right now. Please try again in a moment.';

@@ -1,3 +1,4 @@
+import { PageRefresh, sameData } from '../page-refresh';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -46,6 +47,7 @@ export class StartRideComponent implements OnInit, OnDestroy {
   acknowledgeUnboarded = false;
   confirmComplete = false;
   private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
 
   constructor(private route: ActivatedRoute, private http: HttpClient, private router: Router) {}
 
@@ -57,6 +59,7 @@ export class StartRideComponent implements OnInit, OnDestroy {
       return;
     }
     this.refresh();
+    this.live.watch(this.destroy$, () => this.refresh(true));
   }
 
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
@@ -70,21 +73,30 @@ export class StartRideComponent implements OnInit, OnDestroy {
     return labels[this.trip?.status || ''] || this.trip?.status || '';
   }
 
-  refresh(): void {
-    if (this.working || this.verifyingId !== null) return;
-    this.loading = true;
-    this.errorMessage = '';
-    this.acknowledgeUnboarded = false;
-    this.confirmComplete = false;
-    this.http.get<Trip>(`${environment.apiUrl}/ride/${this.rideId}/trip`)
+  refresh(silent = false): void {
+    if (this.working || this.verifyingId !== null || this.live.busy) return;
+    if (silent && (this.loading || this.acknowledgeUnboarded || this.confirmComplete ||
+        this.trip?.passengers.some(p => !!p.otp))) return;
+    if (!silent) {
+      this.loading = true;
+      this.errorMessage = '';
+      this.acknowledgeUnboarded = false;
+      this.confirmComplete = false;
+    }
+    this.live.track(this.http.get<Trip>(`${environment.apiUrl}/ride/${this.rideId}/trip`))
       .pipe(takeUntil(this.destroy$)).subscribe({
-        next: trip => { this.trip = trip; this.loading = false; },
-        error: err => { this.trip = undefined; this.loading = false; this.errorMessage = err?.error?.message || 'Unable to load your trip.'; }
+        next: trip => {
+          this.loading = false;
+          if (silent && (this.acknowledgeUnboarded || this.confirmComplete || this.trip?.passengers.some(p => !!p.otp))) return;
+          if (!this.trip || !silent) this.errorMessage = '';
+          this.trip = sameData(this.trip, trip);
+        },
+        error: err => { this.loading = false; if (silent) return; this.trip = undefined; this.errorMessage = err?.error?.message || 'Unable to load your trip.'; }
       });
   }
 
   verify(passenger: Passenger): void {
-    if (!this.trip?.canStart || passenger.status.toUpperCase() !== 'BOOKED' || passenger.otpVerified || this.verifyingId !== null || this.working) return;
+    if (this.live.busy || !this.trip?.canStart || passenger.status.toUpperCase() !== 'BOOKED' || passenger.otpVerified || this.verifyingId !== null || this.working) return;
     if (!/^[0-9]{4}$/.test(passenger.otp || '')) { passenger.error = 'Enter the four-digit boarding code.'; return; }
     this.verifyingId = passenger.bookingId;
     passenger.error = '';
@@ -115,7 +127,7 @@ export class StartRideComponent implements OnInit, OnDestroy {
   }
 
   private mutate(action: 'start' | 'complete', body: object): void {
-    if (this.working || this.verifyingId !== null || this.loading) return;
+    if (this.working || this.verifyingId !== null || this.loading || this.live.busy) return;
     this.working = true;
     this.errorMessage = '';
     this.notice = '';

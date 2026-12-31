@@ -1,3 +1,4 @@
+import { PageRefresh } from '../page-refresh';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Subject, takeUntil } from 'rxjs';
@@ -64,6 +65,7 @@ export class MyRidesComponent implements OnInit, OnDestroy {
   reviewError = '';
   today = this.localDay(new Date());
   private readonly destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
 
   readonly filters: { key: RideFilter; label: string }[] = [
     { key: 'all', label: 'All bookings' },
@@ -84,6 +86,7 @@ export class MyRidesComponent implements OnInit, OnDestroy {
       return;
     }
     this.refresh();
+    this.live.watch(this.destroy$, () => this.refresh(undefined, true));
   }
 
   ngOnDestroy(): void {
@@ -231,20 +234,25 @@ export class MyRidesComponent implements OnInit, OnDestroy {
     this.confirmingId = null;
   }
 
-  refresh(cancelledBookingId?: string): void {
-    if (!this.driverId || this.reviewSaving) return;
-    this.closeReview();
-    this.loading = true;
-    this.errorMessage = '';
-    this.confirmingId = null;
+  refresh(cancelledBookingId?: string, silent = false): void {
+    if (!this.driverId || this.reviewSaving || this.live.busy || this.cancellingId) return;
+    if (silent && (this.loading || this.confirmingId || this.reviewingId ||
+        this.rides.some(ride => ride.otpState === 'loading' || ride.otpState === 'visible'))) return;
+    if (!silent) {
+      this.closeReview();
+      this.loading = true;
+      this.errorMessage = '';
+      this.confirmingId = null;
+      this.rides.forEach(ride => { ride.otp = undefined; ride.otpState = undefined; });
+    }
     this.today = this.localDay(new Date());
-    this.rides.forEach(ride => { ride.otp = undefined; ride.otpState = undefined; });
-    this.http.get<BookingResponse>(`${environment.apiUrl}/myrides/${encodeURIComponent(this.driverId)}`)
+    this.live.track(this.http.get<BookingResponse>(`${environment.apiUrl}/myrides/${encodeURIComponent(this.driverId)}`))
       .pipe(takeUntil(this.destroy$)).subscribe({
         next: response => {
           this.loading = false;
           if (response?.result?.toLowerCase() === 'success' &&
               (Array.isArray(response.rides) || response.rideCount === 0)) {
+            this.errorMessage = '';
             this.rides = (Array.isArray(response.rides) ? response.rides : []).filter(ride => ride && ride.bookingId != null)
               .map(ride => ({ ...ride, otp: undefined, otpState: undefined }));
             if (cancelledBookingId) {
@@ -254,7 +262,7 @@ export class MyRidesComponent implements OnInit, OnDestroy {
                 'Cancellation request processed. Check the refreshed booking status.',
                 cancelled ? 'success' : 'info');
             }
-          } else {
+          } else if (!silent) {
             this.rides = [];
             this.errorMessage = response?.message || 'Unable to load your bookings. Please try again.';
             if (cancelledBookingId) this.showNotice('Cancellation was requested, but the booking status could not be confirmed.', 'info');
@@ -262,6 +270,7 @@ export class MyRidesComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.loading = false;
+          if (silent) return;
           this.rides = [];
           this.errorMessage = 'Unable to load your bookings. Check your connection and try again.';
           if (cancelledBookingId) this.showNotice('Cancellation was requested, but the booking status could not be confirmed.', 'info');
@@ -270,14 +279,14 @@ export class MyRidesComponent implements OnInit, OnDestroy {
   }
 
   askCancel(ride: Booking): void {
-    if (this.canManage(ride) && !this.cancellingId) {
+    if (this.canManage(ride) && !this.cancellingId && !this.live.busy) {
       this.confirmingId = String(ride.bookingId);
     }
   }
 
   cancelRide(ride: Booking): void {
     const id = String(ride.bookingId);
-    if (this.confirmingId !== id || !this.canManage(ride) || this.cancellingId) return;
+    if (this.live.busy || this.confirmingId !== id || !this.canManage(ride) || this.cancellingId) return;
     this.cancellingId = id;
     this.confirmingId = null;
     this.notice = '';
@@ -303,7 +312,7 @@ export class MyRidesComponent implements OnInit, OnDestroy {
   }
 
   toggleOtp(ride: Booking): void {
-    if (!this.canManage(ride) || ride.otpState === 'loading' || this.cancellingId) return;
+    if (this.live.busy || !this.canManage(ride) || ride.otpState === 'loading' || this.cancellingId) return;
     if (ride.otpState === 'visible') {
       ride.otp = undefined;
       ride.otpState = undefined;
@@ -331,7 +340,7 @@ export class MyRidesComponent implements OnInit, OnDestroy {
   }
 
   openReview(ride: Booking): void {
-    if (!this.canReview(ride) || this.reviewSaving) return;
+    if (this.live.busy || !this.canReview(ride) || this.reviewSaving) return;
     this.reviewingId = String(ride.bookingId);
     this.rating = 0;
     this.feedback = '';

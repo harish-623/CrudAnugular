@@ -1,3 +1,4 @@
+import { PageRefresh, sameData } from '../page-refresh';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
@@ -56,6 +57,7 @@ export class AdminDriverVerificationComponent implements OnInit, OnDestroy {
   private listRequest?: Subscription;
   private previewRequest?: Subscription;
   private destroy$ = new Subject<void>();
+  private readonly live = new PageRefresh();
   private readonly base = environment.apiUrl + '/admin/drivers';
 
   constructor(private http: HttpClient, private router: Router) {}
@@ -66,27 +68,34 @@ export class AdminDriverVerificationComponent implements OnInit, OnDestroy {
       return;
     }
     this.load();
+    this.live.watch(this.destroy$, () => {
+      if (!this.loading && !this.saving && !this.selected && !this.forbidden) this.load(true);
+    });
   }
 
-  load(): void {
+  load(silent = false): void {
     this.listRequest?.unsubscribe();
-    this.closeReview();
-    this.error = '';
-    this.loading = true;
-    this.rows = [];
-    this.total = 0;
-    this.totalPages = 0;
-    this.listRequest = this.http.get<ReviewPage>(this.base, {
+    if (!silent) {
+      this.closeReview();
+      this.error = '';
+      this.loading = true;
+      this.rows = [];
+      this.total = 0;
+      this.totalPages = 0;
+    }
+    this.listRequest = this.live.track(this.http.get<ReviewPage>(this.base, {
       params: { status: this.filter, page: this.page, size: this.pageSize }
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    })).pipe(takeUntil(this.destroy$)).subscribe({
       next: result => {
         this.loading = false;
-        this.rows = result.content;
+        if (silent && this.selected) return;
+        this.error = '';
+        this.rows = sameData(this.rows, result.content);
         this.total = result.totalElements;
         this.totalPages = result.totalPages;
-        if (this.page > 0 && this.rows.length === 0) { this.page--; this.load(); }
+        if (this.page > 0 && this.rows.length === 0) { this.page = Math.max(0, result.totalPages - 1); this.load(silent); }
       },
-      error: err => { this.loading = false; this.handleError(err); }
+      error: err => { this.loading = false; if (!silent || err.status === 403) this.handleError(err); }
     });
   }
 

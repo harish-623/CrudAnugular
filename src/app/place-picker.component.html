@@ -8,15 +8,20 @@
       <span aria-hidden="true">⌕</span> Search
     </button>
   </div>
+  <small *ngIf="selectedSource" style="display:block;margin-top:4px;color:#52665c">{{ selectedSource }}</small>
   <div *ngIf="open" class="place-results" [id]="inputId + '-results'">
     <p *ngIf="loading" role="status">Searching maps…</p>
     <p *ngIf="message" role="status">{{ message }}</p>
+    <p *ngIf="offlineResults" role="status">Offline city-centre results. For exact street or landmark locations, configure the map provider.</p>
     <ul *ngIf="places.length" aria-label="Map search results">
       <li *ngFor="let place of places"><button type="button" (click)="selectPlace(place)">
         <strong>{{ place.value }}</strong><small>{{ place.label }}</small>
       </button></li>
     </ul>
-    <div class="place-credit"> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+    <div class="place-credit">
+      <a *ngIf="offlineResults" href="https://www.geonames.org/export/" target="_blank" rel="noopener noreferrer">GeoNames · CC BY 4.0</a>
+      <a *ngIf="!offlineResults" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+      <a *ngIf="managedResults" href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>
       <button type="button" (click)="close()">Close</button>
     </div>
   </div>

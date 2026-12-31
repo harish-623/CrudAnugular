@@ -16,6 +16,7 @@ interface MapPlace {
   label: string;
   lat?: string;
   lon?: string;
+  source?: string;
 }
 
 @Component({
@@ -36,6 +37,9 @@ export class PlacePickerComponent implements ControlValueAccessor, OnDestroy {
   open = false;
   message = '';
   places: MapPlace[] = [];
+  selectedSource = '';
+  get offlineResults(): boolean { return this.places.some(place => place.source === 'GEONAMES_CITY'); }
+  get managedResults(): boolean { return this.places.some(place => place.source === 'GEOAPIFY'); }
   private request?: Subscription;
   private change: (value: string) => void = () => {};
   private touched: () => void = () => {};
@@ -45,6 +49,7 @@ export class PlacePickerComponent implements ControlValueAccessor, OnDestroy {
   writeValue(value: string | null): void {
     this.close();
     this.value = value || '';
+    this.selectedSource = '';
   }
   registerOnChange(fn: (value: string) => void): void { this.change = fn; }
   registerOnTouched(fn: () => void): void { this.touched = fn; }
@@ -55,6 +60,7 @@ export class PlacePickerComponent implements ControlValueAccessor, OnDestroy {
   onInput(value: string): void {
     this.close();
     this.value = value;
+    this.selectedSource = '';
     this.change(value);
     this.coordinatesChange.emit(null);
   }
@@ -79,7 +85,7 @@ export class PlacePickerComponent implements ControlValueAccessor, OnDestroy {
       next: results => {
         this.loading = false;
         this.places = Array.isArray(results) ? results : [];
-        this.message = this.places.length ? '' : 'No places found. Try another name or keep your typed location.';
+        this.message = this.places.length ? '' : 'No places found. Try a nearby city; street and landmark search requires a configured map provider.';
       },
       error: (error: HttpErrorResponse) => {
         this.loading = false;
@@ -92,6 +98,7 @@ export class PlacePickerComponent implements ControlValueAccessor, OnDestroy {
 
   selectPlace(place: MapPlace): void {
     this.value = place.value;
+    this.selectedSource = place.source === 'GEONAMES_CITY' ? 'City centre selected (offline)' : 'Mapped location selected';
     this.change(place.value);
     const lat = place.lat == null ? NaN : Number(place.lat);
     const lon = place.lon == null ? NaN : Number(place.lon);

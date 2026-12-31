@@ -8,7 +8,7 @@
       <span aria-hidden="true">⌕</span> Search
     </button>
   </div>
-  <small *ngIf="selectedSource" style="display:block;margin-top:4px;color:#52665c">{{ selectedSource }}</small>
+  <small *ngIf="selectedSource" class="place-selection-status" role="status">{{ selectedSource }}</small>
   <div *ngIf="open" class="place-results" [id]="inputId + '-results'">
     <p *ngIf="loading" role="status">Searching maps…</p>
     <p *ngIf="message" role="status">{{ message }}</p>

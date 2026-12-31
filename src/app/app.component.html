@@ -22,7 +22,8 @@
     <nav id="primary-navigation" class="site-nav" [class.site-nav--open]="navigationOpen" aria-label="Main navigation">
       <ng-container *ngIf="isAdmin; else travelerNavigation">
         <div class="site-nav__links">
-          <a routerLink="/admin/driver-verification" routerLinkActive="is-active" (click)="closeNavigation()">Admin dashboard</a>
+          <a routerLink="/admin/driver-verification" routerLinkActive="is-active" (click)="closeNavigation()">Driver verification</a>
+          <a routerLink="/admin/complaints" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeNavigation()">Complaints</a>
         </div>
         <div class="site-nav__actions">
           <span class="admin-role">Administrator</span>
@@ -75,6 +76,10 @@
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 19v-1a6.5 6.5 0 0 1 13 0v1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                   <span>My profile</span>
                 </button>
+                <a class="nav-menu-item" routerLink="/complaints" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeNavigation()">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h14v14H9l-4 3V4Zm7 4v4m0 3h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>My reports</span>
+                </a>
                 <a class="nav-menu-item" routerLink="/about" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeNavigation()">
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                   <span>About VyroPool</span>

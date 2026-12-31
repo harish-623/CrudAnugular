@@ -24,6 +24,8 @@ import { SupportChatComponent } from './support-chat/support-chat.component';
 
 
 const routes: Routes = [
+  { path: 'complaints', loadComponent: () => import('./complaint-center.component').then(m => m.ComplaintCenterComponent) },
+  { path: 'admin/complaints', loadComponent: () => import('./complaint-center.component').then(m => m.ComplaintCenterComponent), data: { admin: true } },
   { path: 'journey/chat/:id', loadComponent: () => import('./journey-panel.component').then(m => m.JourneyPanelComponent), data: { mode: 'chat' } },
   { path: 'journey/track/:id', loadComponent: () => import('./journey-panel.component').then(m => m.JourneyPanelComponent), data: { mode: 'passenger' } },
   { path: 'journey/share/:id', loadComponent: () => import('./journey-panel.component').then(m => m.JourneyPanelComponent), data: { mode: 'driver' } },

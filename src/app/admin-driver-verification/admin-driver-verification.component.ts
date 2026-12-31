@@ -8,6 +8,7 @@ import { Subject, Subscription, takeUntil } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ReviewFilter = ReviewStatus | 'ALL';
 export interface DriverApplication {
   userId: number;
   fullname: string | null;
@@ -34,8 +35,8 @@ interface ReviewPage {
   styleUrls: ['./admin-driver-verification.component.css']
 })
 export class AdminDriverVerificationComponent implements OnInit, OnDestroy {
-  readonly filters = ['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const;
-  filter: typeof this.filters[number] = 'PENDING';
+  readonly filters: readonly ReviewFilter[] = ['PENDING', 'APPROVED', 'REJECTED', 'ALL'];
+  filter: ReviewFilter = 'PENDING';
   rows: DriverApplication[] = [];
   page = 0;
   readonly pageSize = 20;
@@ -99,7 +100,7 @@ export class AdminDriverVerificationComponent implements OnInit, OnDestroy {
     });
   }
 
-  setFilter(filter: typeof this.filters[number]): void {
+  setFilter(filter: ReviewFilter): void {
     if (this.saving) return;
     this.filter = filter;
     this.page = 0;

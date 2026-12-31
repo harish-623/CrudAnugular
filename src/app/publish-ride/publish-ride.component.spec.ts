@@ -118,4 +118,27 @@ describe('PublishRideComponent', () => {
     requests.expectOne(environment.apiUrl + '/eligible/7').flush({ eligible: true });
     expect(component.eligibility).toBe('eligible');
   });
+
+  it('fills a suggested fare and keeps a driver-edited amount on later estimates', () => {
+    verifyDriver(true);
+    component.setCoordinates('from', {lat: 17.38, lon: 78.47});
+    requests.expectNone(environment.apiUrl + '/places/estimate');
+    component.setCoordinates('to', {lat: 12.97, lon: 77.59});
+    const first = requests.expectOne(environment.apiUrl + '/places/estimate');
+    expect(first.request.body).toEqual({fromLat:17.38, fromLon:78.47, toLat:12.97, toLon:77.59});
+    first.flush({distanceKm: 575.4, suggestedFare: 575, ratePerKm: 1, source: 'ROAD', durationMinutes: 480});
+    expect(component.amount).toBe(575);
+    component.changeFare(455);
+    component.setCoordinates('to', {lat: 13.1, lon: 77.6});
+    requests.expectOne(environment.apiUrl + '/places/estimate').flush({
+      distanceKm: 490.1, suggestedFare: 490, ratePerKm: 1, source: 'STRAIGHT_LINE'
+    });
+    expect(component.amount).toBe(455);
+    component.changeFare(450);
+    component.useSuggestedFare();
+    expect(component.amount).toBe(490);
+    component.setCoordinates('to', null);
+    expect(component.fareEstimate).toBeNull();
+    expect(component.amount).toBeNull();
+  });
 });

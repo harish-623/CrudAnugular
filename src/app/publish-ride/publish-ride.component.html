@@ -80,13 +80,13 @@
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="ride-from">Leaving from</label>
-            <app-place-picker inputId="ride-from" placeholder="Enter city or pickup point" [(ngModel)]="leavingFrom" (coordinatesChange)="fromCoordinates = $event" name="leavingFrom" #from="ngModel" required></app-place-picker>
+            <app-place-picker inputId="ride-from" placeholder="Enter city or pickup point" [(ngModel)]="leavingFrom" (coordinatesChange)="setCoordinates('from', $event)" name="leavingFrom" #from="ngModel" required></app-place-picker>
             <div *ngIf="from.invalid && from.touched" class="field-error">Please select a starting location.</div>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="ride-to">Going to</label>
-            <app-place-picker inputId="ride-to" placeholder="Enter city or destination" [(ngModel)]="goingTo" (coordinatesChange)="toCoordinates = $event" name="goingTo" #to="ngModel" required></app-place-picker><p class="text-muted small">Choose both map suggestions to enable nearby route matching and distance estimates. Typed locations still work.</p>
+            <app-place-picker inputId="ride-to" placeholder="Enter city or destination" [(ngModel)]="goingTo" (coordinatesChange)="setCoordinates('to', $event)" name="goingTo" #to="ngModel" required></app-place-picker><p class="text-muted small">Choose both map suggestions for distance, nearby ride matching and a Vyro fare suggestion. Typed locations still work. Searches and requested route estimates use your configured map service when available.</p>
             <div *ngIf="to.invalid && to.touched" class="field-error">Please select a destination location.</div>
           </div>
 
@@ -117,7 +117,25 @@
 
           <div class="form-group full-width">
             <label class="form-label" for="ride-fare">Fare per seat (₹)</label>
-            <input id="ride-fare" type="number" class="form-control" [(ngModel)]="amount" name="amount" min="0" step="0.01" placeholder="Enter amount per seat" required />
+            <input id="ride-fare" type="number" class="form-control" [ngModel]="amount" (ngModelChange)="changeFare($event)" name="amount" min="0" step="0.01" placeholder="Enter amount per seat" required />
+            <div class="fare-assistant" style="margin-top:12px;padding:16px;border:1px solid #c6ded3;background:#f2f8f4;border-radius:14px">
+              <strong style="color:#176857">✧ Vyro fare assistant</strong>
+              <p class="field-hint" style="margin:6px 0">Recommended fare: ₹1 per km per seat, rounded to the nearest rupee (minimum ₹1). You can change it.</p>
+              <p *ngIf="!fromCoordinates || !toCoordinates" class="field-hint">Choose both mapped locations to calculate your suggestion.</p>
+              <p *ngIf="estimatingFare" class="field-hint" role="status">Calculating route distance…</p>
+              <ng-container *ngIf="fareEstimate as fare">
+                <div style="display:flex;gap:20px;flex-wrap:wrap;margin:12px 0">
+                  <div><small>{{ fare.source === 'ROAD' ? 'Road distance' : 'Straight-line distance' }}</small><br><strong>{{ fare.distanceKm | number:'1.0-1' }} km</strong></div>
+                  <div><small>Suggested fare per seat</small><br><strong style="color:#176857">₹{{ fare.suggestedFare }}</strong></div>
+                  <div *ngIf="fare.durationMinutes !== null"><small>Est. travel time</small><br><strong>{{ fare.durationMinutes }} min</strong></div>
+                </div>
+                <p *ngIf="fare.source === 'STRAIGHT_LINE'" class="field-hint">Approximate minimum distance, not driving distance. Confirm the actual road distance and adjust your fare before publishing. Configure routing for road estimates.</p>
+                <p *ngIf="fare.source === 'ROAD'" class="field-hint">Road estimate from {{ fare.provider === 'GEOAPIFY' ? 'Geoapify' : 'OSRM' }} using OpenStreetMap data. No tolls or traffic surcharges included.</p>
+                <button type="button" class="button button--secondary" (click)="useSuggestedFare()">Use ₹{{ fare.suggestedFare }}</button>
+                <small *ngIf="fare.source === 'ROAD'" class="field-hint"> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></small>
+              </ng-container>
+              <p *ngIf="fareEstimateError" class="field-hint" role="status">{{ fareEstimateError }} <button type="button" class="button button--secondary" (click)="refreshFareSuggestion()">Retry</button></p>
+            </div>
           </div>
           <div class="form-group full-width">
             <label class="form-label" for="ride-contact">Contact number (optional)</label>

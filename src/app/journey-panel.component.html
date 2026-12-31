@@ -28,11 +28,17 @@
   <ng-container *ngIf="mode !== 'chat' && track as trip">
     <article class="journey-card">
       <div class="route-head"><div><span class="route-label">Journey</span><h2>{{ trip.from }} → {{ trip.to }}</h2></div><span class="route-state">{{ trip.status === 'ONGOING' ? 'In progress' : trip.status === 'COMPLETED' ? 'Completed' : trip.status === 'CANCELLED' ? 'Cancelled' : 'Scheduled' }}</span></div>
-      <div *ngIf="markers.length" class="route-plot" role="img" aria-label="Straight-line route preview with departure, destination and current vehicle markers when available">
+      <div *ngIf="markers.length && !streetMapEnabled" class="route-plot" role="img" aria-label="Straight-line route preview with departure, destination and current vehicle markers when available">
         <div *ngIf="segment as line" class="route-line" [style.left.%]="line.left" [style.top.%]="line.top" [style.width.%]="line.width" [style.transform]="'rotate(' + line.angle + 'deg)'"></div>
         <div *ngFor="let marker of markers" class="plot-marker" [class.vehicle]="marker.kind === 'vehicle'" [style.left.%]="marker.x" [style.top.%]="marker.y"><i></i><span>{{ marker.label }}</span></div>
       </div>
-      <p class="journey-caption" *ngIf="markers.length">Straight-line preview, not a road map. Markers are approximate.</p>
+      <p class="journey-caption" *ngIf="markers.length && !streetMapEnabled">Schematic preview. Enable the street map for geographical context.</p>
+      <div *ngIf="streetPoints.length">
+        <button type="button" class="button button--secondary" (click)="streetMapEnabled = !streetMapEnabled">{{ streetMapEnabled ? 'Hide street map' : 'Enable street map' }}</button>
+        <p class="journey-caption" *ngIf="!streetMapEnabled">Enabling sends the approximate map viewport to OpenStreetMap to load street-map tiles. The tile provider can infer the displayed area; the map does not send your raw GPS fix.</p>
+        <app-journey-street-map *ngIf="streetMapEnabled" [points]="streetPoints"></app-journey-street-map>
+      </div>
+      <p *ngIf="!streetPoints.length" class="journey-caption">No mapped points yet. Select map results when publishing a ride, or wait for a fresh vehicle GPS fix.</p>
       <div *ngIf="trip.location as fix" class="tracking-stats">
         <div><span>GPS received</span><strong>{{ fix.updatedAt | date:'h:mm:ss a' }}</strong><small>Accuracy approx. {{ fix.accuracyM | number:'1.0-0' }} m</small></div>
         <div><span>Straight-line remaining</span><strong>{{ trip.remainingKm != null ? (trip.remainingKm | number:'1.1-1') + ' km' : 'Unavailable' }}</strong><small>Requires a mapped destination</small></div>
@@ -44,9 +50,10 @@
     </article>
     <article *ngIf="mode === 'driver' && trip.status === 'ONGOING'" class="journey-card">
       <h2>Location sharing</h2>
-      <p>Share GPS from this device only with passengers confirmed on this ongoing ride. Keep this page open in the foreground. Sharing stops when you leave, hide the page, stop it, or complete the trip. Do not operate the device while driving.</p>
-      <label *ngIf="!sharing && !starting" class="share-consent"><input type="checkbox" [(ngModel)]="consent"> I agree to share the live location of this device for this trip.</label>
+      <p>Share GPS from this device only with passengers confirmed on this ongoing ride. Allow location permission in your browser and turn on location services. Use localhost on your computer or HTTPS on your phone. Keep this page open in the foreground. Sharing stops when you leave, hide the page, stop it, or complete the trip. Do not operate the device while driving.</p>
+      <label *ngIf="!sharing && !starting" class="share-consent"><input type="checkbox" [(ngModel)]="consent"> I agree to share the live location of this device for this trip. Confirmed passengers may enable an external street map that reveals the displayed map area to the tile provider.</label>
       <button *ngIf="!sharing" class="button button--primary" type="button" [disabled]="!consent || starting" (click)="startSharing()">{{ starting ? 'Starting…' : 'Start sharing GPS' }}</button>
+      <p *ngIf="gpsStatus" class="journey-status" role="status">{{ gpsStatus }}</p>
       <div *ngIf="sharing" class="sharing-active"><span><i></i> Sharing location</span><button class="button button--secondary" type="button" (click)="stopSharing()">Stop sharing</button></div>
     </article>
   </ng-container>

@@ -1448,9 +1448,14 @@ app-root {
 }
 
 .ride-search-form {
+  --search-control-height: 48px;
+  --search-label-height: 14px;
+  --search-label-gap: 7px;
+  --place-control-height: var(--search-control-height);
+  --place-control-radius: 10px;
   display: grid;
-  grid-template-columns: 1.3fr 1.3fr 0.9fr 0.8fr auto;
-  align-items: flex-end;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 0.8fr) auto;
+  align-items: start;
   gap: 12px;
   margin-top: 24px;
 }
@@ -1458,20 +1463,22 @@ app-root {
 .search-field {
   display: grid;
   min-width: 0;
-  gap: 7px;
+  gap: var(--search-label-gap);
 }
 
 .search-field label {
   color: #59665f;
   font-size: 10px;
+  line-height: var(--search-label-height);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.search-field .form-control,
-.search-field .form-select {
-  min-height: 48px;
+.ride-search-form .search-field .form-control,
+.ride-search-form .search-field .form-select {
+  height: var(--search-control-height);
+  min-height: var(--search-control-height);
   padding: 0 12px;
   border-color: #e3e9e3;
   border-radius: 9px;
@@ -1480,8 +1487,11 @@ app-root {
 }
 
 .search-submit {
+  align-self: start;
+  margin-top: calc(var(--search-label-height) + var(--search-label-gap));
   min-width: 145px;
-  min-height: 48px;
+  height: var(--search-control-height);
+  min-height: var(--search-control-height);
   padding: 0 17px;
   border-radius: 10px;
   font-size: 12px;
@@ -2220,11 +2230,13 @@ app-root {
   }
 
   .ride-search-form {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .search-submit {
-    grid-column: 4;
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-top: 0;
   }
 
   .ride-result-card {

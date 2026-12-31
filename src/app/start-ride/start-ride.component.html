@@ -26,6 +26,7 @@
       <article class="passenger-row" *ngFor="let p of trip.passengers">
         <div><strong>{{ p.name }}</strong><p class="trip-muted">Booking #{{ p.bookingId }} · {{ p.seatsBooked }} seat(s)</p><span class="trip-status">{{ passengerLabel(p) }}</span></div>
         <a *ngIf="p.status.toUpperCase() === 'BOOKED' || p.status.toUpperCase() === 'COMPLETED'" class="button button--secondary" [routerLink]="['/journey/chat', p.bookingId]" [queryParams]="{ from: 'driver' }">Message passenger</a>
+        <a class="button button--secondary" routerLink="/complaints" [queryParams]="{bookingId: p.bookingId}">Report concern</a>
         <div *ngIf="trip.canStart && p.status.toUpperCase() === 'BOOKED' && !p.otpVerified" class="boarding-control">
           <label [for]="'otp-' + p.bookingId">Boarding code</label>
           <div class="boarding-input"><input [id]="'otp-' + p.bookingId" type="text" inputmode="numeric" autocomplete="off" maxlength="4" [(ngModel)]="p.otp" placeholder="4 digits" [disabled]="working || verifyingId !== null">

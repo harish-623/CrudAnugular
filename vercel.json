@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "angular",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/my-login-app",
+  "rewrites": [
+    {
+      "source": "/vyro/:path*",
+      "destination": "https://vyropool-backend-harish.vercel.app/vyro/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
